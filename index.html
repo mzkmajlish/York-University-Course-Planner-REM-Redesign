@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>York REM — Student Enrolment Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Epilogue:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ════════════════════════════════════════
+   DESIGN TOKENS — light + dark
+════════════════════════════════════════ */
+:root {
+  --red:#C8102E; --red-d:#a00d24; --red-l:#fdf0f2; --red-m:#e8334a;
+  --ink:#0f0d0c; --ink2:#3d3a37; --ink3:#8a8582; --ink4:#c0bcb8;
+  --bg:#f4f2ef; --surf:#ffffff; --surf2:#edeae6;
+  --bdr:#e2ddd8; --bdr2:#ccc8c2;
+  --panel:#0c0a09; --p2:#161310; --p3:#201d1b;
+  --pt:#eeebe6; --pt2:#908d89;
+  --grn:#066b3f; --amb:#9a5400; --blue:#1447c0;
+  --r:10px; --rs:7px; --rl:16px;
+  --sh:0 2px 12px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.04);
+  --sh-lg:0 20px 56px rgba(0,0,0,.14),0 4px 14px rgba(0,0,0,.07);
+  --trans:.16s ease;
+}
+[data-theme="dark"] {
+  --ink:#f0ede8; --ink2:#c4c0ba; --ink3:#706d69; --ink4:#4a4845;
+  --bg:#111009; --surf:#1a1816; --surf2:#211f1c;
+  --bdr:#2e2b28; --bdr2:#3d3a36;
+  --panel:#080706; --p2:#0f0e0c; --p3:#181614;
+  --pt:#e8e4de; --pt2:#7a7773;
+  --red-l:#2a0810; --sh:0 2px 14px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.2);
+  --sh-lg:0 20px 60px rgba(0,0,0,.5),0 4px 16px rgba(0,0,0,.3);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{font-size:16px;}
+body{font-family:'Epilogue',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;transition:background var(--trans),color var(--trans);}
+
+/* ════════════════════════════════════════
+   LOGIN
+════════════════════════════════════════ */
+#loginScreen{min-height:100vh;display:flex;background:var(--panel);}
+
+.lhero{
+  flex:1.15;display:flex;flex-direction:column;justify-content:space-between;
+  padding:52px 60px 56px;position:relative;overflow:hidden;
+}
+.lhero-glow{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 55% 50% at 2% 75%,rgba(200,16,46,.22) 0%,transparent 60%),
+             radial-gradient(ellipse 35% 30% at 92% 8%,rgba(200,16,46,.1) 0%,transparent 50%);
+}
+.lhero::after{
+  content:'Y';position:absolute;right:-30px;bottom:-80px;
+  font-family:'Instrument Serif',serif;font-size:480px;font-weight:400;
+  color:rgba(255,255,255,.022);line-height:1;pointer-events:none;user-select:none;
+}
+.lbrand{display:flex;align-items:center;gap:13px;position:relative;}
+.lbadge{
+  width:44px;height:44px;background:var(--red);border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Instrument Serif',serif;font-size:26px;color:#fff;
+  box-shadow:0 4px 16px rgba(200,16,46,.45);flex-shrink:0;
+}
+.lbrand-name{font-size:14px;font-weight:700;color:var(--pt);letter-spacing:.01em;}
+.lbrand-sub{font-size:10px;color:var(--pt2);letter-spacing:.11em;text-transform:uppercase;margin-top:1px;}
+.lhero-mid{position:relative;}
+.lkicker{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--red);margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+.lkicker::after{content:'';width:28px;height:1px;background:var(--red);opacity:.7;}
+.lh{font-family:'Instrument Serif',serif;font-size:clamp(48px,5vw,76px);font-weight:400;line-height:.97;color:var(--pt);letter-spacing:-.025em;margin-bottom:28px;}
+.lh em{font-style:italic;color:rgba(200,16,46,.88);}
+.lp{font-size:15px;font-weight:300;color:var(--pt2);line-height:1.8;max-width:380px;}
+.lstats{display:flex;position:relative;border-top:1px solid rgba(255,255,255,.06);padding-top:28px;}
+.lstat{flex:1;padding-right:28px;border-right:1px solid rgba(255,255,255,.06);margin-right:28px;}
+.lstat:last-child{border:none;padding:0;margin:0;}
+.lstat-n{font-family:'Instrument Serif',serif;font-size:34px;color:var(--pt);line-height:1;letter-spacing:-.02em;}
+.lstat-l{font-size:11px;color:var(--pt2);margin-top:5px;letter-spacing:.04em;}
+
+/* Login form side */
+.lform{
+  width:420px;min-width:420px;background:var(--surf);
+  display:flex;flex-direction:column;justify-content:center;
+  padding:64px 52px;position:relative;
+}
+.lform::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--red),var(--red-m));}
+.lf-kicker{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:12px;}
+.lf-title{font-family:'Instrument Serif',serif;font-size:32px;color:var(--ink);letter-spacing:-.015em;margin-bottom:8px;}
+.lf-sub{font-size:13.5px;color:var(--ink3);line-height:1.65;margin-bottom:32px;font-weight:400;}
+.lf-sub b{color:var(--ink2);font-weight:600;}
+
+.field{margin-bottom:18px;}
+.flabel{display:block;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);margin-bottom:7px;}
+.finput{
+  width:100%;padding:12px 14px;border:1.5px solid var(--bdr);border-radius:var(--rs);
+  font-family:'Epilogue',sans-serif;font-size:14.5px;background:var(--bg);
+  color:var(--ink);outline:none;transition:all var(--trans);
+}
+.finput:focus{border-color:var(--red);background:var(--surf);box-shadow:0 0 0 3px rgba(200,16,46,.07);}
+.finput::placeholder{color:var(--ink4);font-weight:300;}
+.fhint{font-size:11.5px;color:var(--ink3);margin-top:5px;}
+.ferr{background:var(--red-l);border:1.5px solid rgba(200,16,46,.22);color:var(--red);border-radius:var(--rs);padding:10px 13px;font-size:12.5px;font-weight:500;margin-bottom:16px;display:none;align-items:flex-start;gap:7px;line-height:1.5;}
+
+.go-btn{
+  width:100%;padding:13px;border:none;border-radius:var(--rs);
+  background:var(--red);color:#fff;cursor:pointer;
+  font-family:'Epilogue',sans-serif;font-weight:700;font-size:14px;
+  letter-spacing:.05em;text-transform:uppercase;
+  transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.go-btn:hover{background:var(--red-d);transform:translateY(-1px);box-shadow:0 6px 22px rgba(200,16,46,.34);}
+.go-btn:active{transform:none;}
+.go-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+
+.lf-footer{margin-top:24px;text-align:center;font-size:11.5px;color:var(--ink4);line-height:1.6;}
+
+/* ════════════════════════════════════════
+   APP SHELL
+════════════════════════════════════════ */
+#appShell{display:none;height:100vh;overflow:hidden;}
+.app{display:flex;height:100vh;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sb{width:260px;min-width:260px;background:var(--panel);height:100vh;display:flex;flex-direction:column;transition:background var(--trans);overflow:hidden;}
+.sb-top{padding:16px 16px 13px;border-bottom:1px solid rgba(255,255,255,.06);}
+.sb-brand{display:flex;align-items:center;gap:10px;}
+.sb-badge{width:32px;height:32px;background:var(--red);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif',serif;font-size:18px;color:#fff;box-shadow:0 3px 10px rgba(200,16,46,.4);}
+.sb-bname{font-size:13px;font-weight:700;color:var(--pt);letter-spacing:-.01em;}
+.sb-bsub{font-size:9.5px;color:var(--pt2);letter-spacing:.09em;text-transform:uppercase;margin-top:1px;}
+.sb-session-pill{margin:10px 12px 0;background:rgba(200,16,46,.1);border:1px solid rgba(200,16,46,.18);border-radius:6px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;}
+.sb-session-pill span:first-child{font-size:9px;color:#d97087;letter-spacing:.1em;text-transform:uppercase;font-weight:600;}
+.sb-session-pill span:last-child{font-size:11px;color:var(--pt);font-weight:500;}
+
+/* NAV SECTIONS */
+.sb-nav{flex:1;overflow-y:auto;padding-bottom:8px;}
+.sb-nav::-webkit-scrollbar{width:3px;}
+.sb-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:10px;}
+
+/* Section group header */
+.sb-grp{border-top:1px solid rgba(255,255,255,.05);}
+.sb-grp-hdr{
+  display:flex;align-items:center;gap:0;
+  padding:0;height:32px;cursor:pointer;
+  font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  border-left:3px solid transparent;transition:all .15s;
+  position:relative;
+}
+.sb-grp-hdr.grp-dashboard{border-left-color:transparent;background:rgba(255,255,255,.02);}
+.sb-grp-hdr.grp-academics{border-left-color:#1e6fcf;background:linear-gradient(90deg,rgba(30,111,207,.14) 0%,transparent 100%);}
+.sb-grp-hdr.grp-finances{border-left-color:#1a8a4a;background:linear-gradient(90deg,rgba(26,138,74,.14) 0%,transparent 100%);}
+.sb-grp-hdr.grp-life{border-left-color:#6b4fa8;background:linear-gradient(90deg,rgba(107,79,168,.14) 0%,transparent 100%);}
+.sb-grp-label{
+  flex:1;padding:0 12px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--pt2);
+}
+.sb-grp-hdr.grp-academics .sb-grp-label{color:#5ba3f5;}
+.sb-grp-hdr.grp-finances  .sb-grp-label{color:#4ecb82;}
+.sb-grp-hdr.grp-life      .sb-grp-label{color:#a784e2;}
+.sb-grp-chev{font-size:9px;color:var(--pt2);margin-right:10px;transition:transform .2s;}
+.sb-grp.open .sb-grp-chev{transform:rotate(180deg);}
+.sb-grp-items{display:none;padding:2px 0 4px;}
+.sb-grp.open .sb-grp-items{display:block;}
+
+/* Nav item */
+.ni{
+  display:flex;align-items:center;gap:8px;
+  padding:6.5px 12px 6.5px 22px;
+  cursor:pointer;transition:all .11s;
+  font-size:12px;color:rgba(238,235,230,.55);
+  border-left:2px solid transparent;margin:0;
+  font-weight:400;line-height:1.3;
+}
+.ni:hover{background:rgba(255,255,255,.06);color:var(--pt);border-left-color:rgba(255,255,255,.1);}
+.ni.on{background:rgba(200,16,46,.14);color:var(--red);font-weight:600;border-left-color:var(--red);}
+
+/* Primary nav items (top-level Dashboard) */
+.ni.ni-primary{padding-left:14px;font-size:12.5px;font-weight:500;color:var(--pt2);}
+.ni.ni-primary:hover{background:var(--p3);color:var(--pt);}
+.ni.ni-primary.on{background:rgba(200,16,46,.12);color:var(--red);font-weight:700;}
+
+.nibadge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;font-weight:700;padding:1.5px 5px;border-radius:20px;min-width:16px;text-align:center;}
+.ni-ext{margin-left:auto;font-size:9px;color:var(--pt2);opacity:.6;}
+
+.sb-progress{padding:10px 13px 8px;border-top:1px solid rgba(255,255,255,.06);}
+.sp-label{display:flex;justify-content:space-between;font-size:10px;color:var(--pt2);margin-bottom:5px;}
+.sp-label span:last-child{font-weight:600;color:var(--pt);}
+.sp-bar{height:3px;background:rgba(255,255,255,.08);border-radius:20px;overflow:hidden;}
+.sp-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--red-m));border-radius:20px;transition:width .4s ease;}
+.sp-sub{font-size:9px;color:var(--pt2);margin-top:3px;opacity:.65;}
+.sb-user{padding:10px 13px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:9px;}
+.sb-ava{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--red),#7a0a1c);display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif',serif;font-size:13px;color:#fff;flex-shrink:0;}
+.sb-uname{font-size:11.5px;font-weight:600;color:var(--pt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sb-uid{font-size:10px;color:var(--pt2);}
+.sb-actions{margin-left:auto;display:flex;gap:4px;}
+.sb-icon-btn{background:none;border:none;cursor:pointer;color:var(--pt2);font-size:14px;padding:4px;border-radius:4px;transition:color .12s;line-height:1;}
+.sb-icon-btn:hover{color:var(--pt);}
+
+/* ── CARD TYPOGRAPHY FIXES ── */
+.ctitle{font-family:'Epilogue',sans-serif;font-size:13.5px;font-weight:600;line-height:1.35;margin-bottom:3px;letter-spacing:-.01em;color:var(--ink);}
+.cinstructor{font-size:11px;color:var(--ink3);margin-bottom:5px;display:flex;align-items:center;gap:4px;}
+.cinstructor::before{content:'👤';font-size:10px;}
+.cprice{font-size:11px;font-weight:600;color:var(--grn);background:rgba(6,107,63,.07);border:1px solid rgba(6,107,63,.15);padding:2px 6px;border-radius:4px;margin-left:auto;}
+
+/* ── NEW VIEW STYLES ── */
+
+/* BUDGET */
+.budget-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:24px;}
+.bcard{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:14px 16px;}
+.bcard-icon{font-size:22px;margin-bottom:8px;}
+.bcard-label{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);margin-bottom:4px;}
+.bcard-value{font-family:'Instrument Serif',serif;font-size:26px;color:var(--ink);letter-spacing:-.02em;line-height:1;}
+.bcard-sub{font-size:11px;color:var(--ink3);margin-top:3px;}
+.budget-cat-table{width:100%;border-collapse:collapse;margin-bottom:20px;}
+.budget-cat-table th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);padding:8px 12px;text-align:left;background:var(--surf2);border-bottom:1.5px solid var(--bdr);}
+.budget-cat-table td{padding:10px 12px;border-bottom:1px solid var(--bdr);font-size:12.5px;color:var(--ink2);vertical-align:middle;}
+.budget-cat-table tr:last-child td{border-bottom:none;}
+.budget-bar-cell{width:180px;}
+.bbar-wrap{height:6px;background:var(--surf2);border-radius:3px;overflow:hidden;}
+.bbar-fill{height:100%;border-radius:3px;transition:width .4s;}
+.bbar-fill.tuition{background:var(--red);}
+.bbar-fill.housing{background:#7c3aed;}
+.bbar-fill.food{background:#0e7490;}
+.bbar-fill.transport{background:#b45309;}
+.bbar-fill.books{background:#065f46;}
+.bbar-fill.misc{background:var(--ink3);}
+.aid-list{display:flex;flex-direction:column;gap:8px;}
+.aid-row{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--rs);padding:10px 14px;display:flex;align-items:center;gap:12px;}
+.aid-icon{font-size:20px;flex-shrink:0;}
+.aid-name{flex:1;font-size:13px;font-weight:500;color:var(--ink);}
+.aid-desc{font-size:11px;color:var(--ink3);}
+.aid-amount{font-weight:700;font-size:13px;color:var(--grn);flex-shrink:0;}
+.aid-status{font-size:10.5px;padding:2px 8px;border-radius:20px;font-weight:600;flex-shrink:0;}
+.aid-active{background:rgba(6,107,63,.1);color:var(--grn);}
+.aid-pending{background:rgba(154,84,0,.1);color:var(--amb);}
+
+/* SCHOLARSHIP */
+.scholarship-filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px;}
+.sfchip{padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:500;border:1.5px solid var(--bdr);color:var(--ink2);cursor:pointer;transition:all .12s;background:transparent;font-family:'Epilogue',sans-serif;}
+.sfchip:hover{border-color:var(--blue);color:var(--blue);}
+.sfchip.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+.scholar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
+.scholar-card{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:16px 18px;transition:all var(--trans);position:relative;}
+.scholar-card:hover{border-color:var(--blue);box-shadow:var(--sh);transform:translateY(-1px);}
+.scholar-card.saved{border-color:rgba(20,71,192,.3);background:rgba(20,71,192,.03);}
+.sc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.sc-badge{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;padding:2px 7px;border-radius:3px;}
+.sc-badge.merit{background:rgba(200,16,46,.1);color:var(--red);}
+.sc-badge.need{background:rgba(20,71,192,.1);color:var(--blue);}
+.sc-badge.research{background:rgba(6,107,63,.1);color:var(--grn);}
+.sc-badge.entrance{background:rgba(154,84,0,.1);color:var(--amb);}
+.sc-badge.intl{background:rgba(107,79,168,.1);color:#6b4fa8;}
+.sc-save{background:none;border:none;cursor:pointer;font-size:16px;padding:0;line-height:1;transition:transform .15s;}
+.sc-save:hover{transform:scale(1.2);}
+.sc-name{font-family:'Epilogue',sans-serif;font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:4px;line-height:1.3;}
+.sc-desc{font-size:11.5px;color:var(--ink3);line-height:1.55;margin-bottom:10px;}
+.sc-details{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+.sc-det{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ink3);}
+.sc-amount{font-family:'Instrument Serif',serif;font-size:20px;color:var(--grn);font-weight:400;margin-bottom:4px;}
+.sc-deadline{font-size:11px;color:var(--amb);font-weight:600;}
+.sc-actions{display:flex;gap:7px;padding-top:10px;border-top:1px solid var(--bdr);}
+.sc-btn-apply{flex:1;padding:7px;background:var(--blue);color:#fff;border:none;border-radius:var(--rs);font-size:12px;font-weight:600;cursor:pointer;font-family:'Epilogue',sans-serif;transition:all .13s;}
+.sc-btn-apply:hover{background:#1034a6;}
+.sc-btn-save{padding:7px 11px;background:transparent;color:var(--ink2);border:1.5px solid var(--bdr);border-radius:var(--rs);font-size:12px;font-weight:500;cursor:pointer;font-family:'Epilogue',sans-serif;transition:all .13s;}
+.sc-btn-save:hover{border-color:var(--blue);color:var(--blue);}
+
+/* JOB BOARD */
+.job-filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px;align-items:center;}
+.job-list{display:flex;flex-direction:column;gap:10px;}
+.job-card{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:16px 18px;transition:all var(--trans);display:flex;gap:14px;align-items:flex-start;}
+.job-card:hover{border-color:var(--red);box-shadow:var(--sh);}
+.job-logo{width:44px;height:44px;border-radius:10px;background:var(--surf2);border:1.5px solid var(--bdr);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.job-content{flex:1;min-width:0;}
+.job-title{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:2px;line-height:1.3;}
+.job-dept{font-size:11.5px;color:var(--ink3);margin-bottom:6px;}
+.job-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+.jtag{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500;border:1px solid var(--bdr);background:var(--surf2);color:var(--ink3);}
+.jtag.ws{background:rgba(20,71,192,.08);border-color:rgba(20,71,192,.2);color:var(--blue);}
+.jtag.pt{background:rgba(6,107,63,.08);border-color:rgba(6,107,63,.2);color:var(--grn);}
+.jtag.ft{background:rgba(200,16,46,.08);border-color:rgba(200,16,46,.2);color:var(--red);}
+.job-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--ink3);}
+.job-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;}
+.job-wage{font-family:'Instrument Serif',serif;font-size:19px;color:var(--ink);line-height:1;}
+.job-wage-sub{font-size:10px;color:var(--ink3);text-align:right;}
+.job-apply-btn{padding:7px 14px;background:var(--red);color:#fff;border:none;border-radius:var(--rs);font-size:12px;font-weight:700;cursor:pointer;font-family:'Epilogue',sans-serif;white-space:nowrap;transition:all .13s;}
+.job-apply-btn:hover{background:var(--red-d);}
+.job-deadline{font-size:10.5px;color:var(--ink3);text-align:right;}
+
+/* RESEARCH */
+.research-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;}
+.research-card{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:16px 18px;transition:all var(--trans);}
+.research-card:hover{border-color:var(--grn);box-shadow:var(--sh);transform:translateY(-1px);}
+.rc-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.rc-badge{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;padding:2px 7px;border-radius:3px;white-space:nowrap;flex-shrink:0;}
+.rc-badge.cs{background:rgba(20,71,192,.1);color:var(--blue);}
+.rc-badge.bio{background:rgba(6,107,63,.1);color:var(--grn);}
+.rc-badge.phys{background:rgba(154,84,0,.1);color:var(--amb);}
+.rc-badge.eng{background:rgba(200,16,46,.1);color:var(--red);}
+.rc-badge.econ{background:rgba(107,79,168,.1);color:#6b4fa8;}
+.rc-badge.psyc{background:rgba(14,116,144,.1);color:#0e7490;}
+.rc-title{font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:4px;line-height:1.3;}
+.rc-pi{font-size:12px;color:var(--ink2);margin-bottom:4px;font-weight:500;}
+.rc-pi span{color:var(--blue);}
+.rc-desc{font-size:11.5px;color:var(--ink3);line-height:1.55;margin-bottom:10px;}
+.rc-req{background:var(--bg);border-radius:var(--rs);padding:8px 10px;font-size:11px;color:var(--ink3);margin-bottom:10px;}
+.rc-req strong{color:var(--ink2);font-weight:600;}
+.rc-meta{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;}
+.rc-met{font-size:10.5px;color:var(--ink3);display:flex;align-items:center;gap:3px;}
+.rc-actions{display:flex;gap:7px;padding-top:10px;border-top:1px solid var(--bdr);}
+.rc-btn-apply{flex:1;padding:7px;background:var(--grn);color:#fff;border:none;border-radius:var(--rs);font-size:12px;font-weight:600;cursor:pointer;font-family:'Epilogue',sans-serif;transition:all .13s;}
+.rc-btn-apply:hover{background:#055732;}
+.rc-btn-contact{padding:7px 11px;background:transparent;color:var(--ink2);border:1.5px solid var(--bdr);border-radius:var(--rs);font-size:12px;font-weight:500;cursor:pointer;font-family:'Epilogue',sans-serif;transition:all .13s;}
+.rc-btn-contact:hover{border-color:var(--grn);color:var(--grn);}
+
+/* Generic view header for new views */
+.view-page-hdr{padding:20px 24px 0;background:var(--surf);border-bottom:1px solid var(--bdr);flex-shrink:0;}
+.view-page-title{font-family:'Instrument Serif',serif;font-size:22px;letter-spacing:-.015em;color:var(--ink);margin-bottom:2px;}
+.view-page-sub{font-size:12px;color:var(--ink3);margin-bottom:14px;}
+.view-page-body{flex:1;overflow-y:auto;padding:20px 24px;}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.view-tabs{height:52px;background:var(--surf);border-bottom:1px solid var(--bdr);display:flex;align-items:stretch;padding:0 20px;flex-shrink:0;transition:background var(--trans),border-color var(--trans);}
+.vtab{display:flex;align-items:center;gap:7px;padding:0 13px;font-size:13px;font-weight:500;color:var(--ink3);cursor:pointer;border-bottom:2px solid transparent;transition:all .13s;background:none;border-left:none;border-right:none;border-top:none;font-family:'Epilogue',sans-serif;margin-bottom:-1px;}
+.vtab:hover{color:var(--ink);}
+.vtab.on{color:var(--red);border-bottom-color:var(--red);font-weight:600;}
+
+/* Status bar */
+.sbar{padding:5px 20px;background:var(--bg);border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink3);flex-shrink:0;}
+.sdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.sdot.ok{background:var(--grn);box-shadow:0 0 6px rgba(6,107,63,.4);}
+.sdot.warn{background:var(--amb);}
+.sdot.load{background:var(--ink3);animation:pulse 1s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ════════════════════════════════════════
+   ANNOUNCEMENTS BANNER
+════════════════════════════════════════ */
+.ann-strip{
+  padding:0;background:var(--surf);border-bottom:1px solid var(--bdr);
+  overflow:hidden;max-height:0;transition:max-height .3s ease;flex-shrink:0;
+}
+.ann-strip.open{max-height:200px;}
+.ann-item{
+  display:flex;align-items:flex-start;gap:10px;padding:10px 20px;
+  border-left:3px solid transparent;font-size:12.5px;line-height:1.55;
+}
+.ann-item.info{border-left-color:var(--blue);background:rgba(20,71,192,.04);}
+.ann-item.warning{border-left-color:var(--amb);background:rgba(154,84,0,.04);}
+.ann-item.success{border-left-color:var(--grn);background:rgba(6,107,63,.04);}
+.ann-item.urgent{border-left-color:var(--red);background:var(--red-l);}
+.ann-title{font-weight:600;color:var(--ink2);margin-right:6px;}
+.ann-body{color:var(--ink3);}
+
+/* ════════════════════════════════════════
+   SEARCH VIEW
+════════════════════════════════════════ */
+#searchView{display:none;flex:1;overflow:hidden;flex-direction:column;}
+#searchView.on{display:flex;}
+.s-topbar{height:56px;background:var(--surf);border-bottom:1px solid var(--bdr);display:flex;align-items:center;padding:0 20px;gap:14px;flex-shrink:0;}
+.stitle{font-family:'Instrument Serif',serif;font-size:20px;letter-spacing:-.01em;flex-shrink:0;}
+.sdiv{width:1px;height:16px;background:var(--bdr);}
+.sbox{flex:1;position:relative;max-width:520px;}
+.sbox-ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink3);font-size:13px;pointer-events:none;}
+.sbox input{width:100%;padding:8.5px 10px 8.5px 33px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-size:13.5px;background:var(--bg);color:var(--ink);outline:none;transition:all var(--trans);}
+.sbox input:focus{border-color:var(--red);background:var(--surf);}
+.sbox input::placeholder{color:var(--ink4);font-weight:300;}
+.s-acts{margin-left:auto;display:flex;align-items:center;gap:7px;}
+
+.loading-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink3);font-size:14px;}
+.load-spin{width:36px;height:36px;border:3px solid var(--bdr);border-top-color:var(--red);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load-detail{font-size:11px;color:var(--ink4);}
+
+.search-body{flex:1;display:flex;overflow:hidden;}
+
+/* Filters */
+.fp{width:212px;min-width:212px;background:var(--surf);border-right:1px solid var(--bdr);overflow-y:auto;padding:15px 12px;}
+.fg{margin-bottom:19px;}
+.fgt{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:7px;}
+.chips{display:flex;flex-wrap:wrap;gap:4px;}
+.chip{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;border:1.5px solid var(--bdr);color:var(--ink2);cursor:pointer;transition:all .12s;background:transparent;font-family:'Epilogue',sans-serif;}
+.chip:hover{border-color:var(--red);color:var(--red);}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff;}
+.fsel{width:100%;padding:7px 8px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-size:12.5px;color:var(--ink);background:var(--bg);outline:none;cursor:pointer;transition:border-color .14s;}
+.fsel:focus{border-color:var(--red);}
+.ftog{display:flex;align-items:center;justify-content:space-between;padding:5px 0;cursor:pointer;font-size:12.5px;color:var(--ink2);}
+.tog{width:30px;height:16px;background:var(--bdr2);border-radius:20px;position:relative;transition:background .16s;flex-shrink:0;}
+.tog.on{background:var(--red);}
+.togk{position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .16s;box-shadow:0 1px 3px rgba(0,0,0,.18);}
+.tog.on .togk{left:16px;}
+
+/* Course area */
+.ca{flex:1;overflow-y:auto;padding:18px 20px;min-width:0;}
+.ca-hdr{display:flex;align-items:center;gap:9px;margin-bottom:15px;}
+.ccount{font-size:12px;font-weight:600;color:var(--ink3);}
+.api-tag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;background:#e8f0fe;color:#1447c0;}
+[data-theme="dark"] .api-tag{background:rgba(20,71,192,.15);color:#7ca8f8;}
+.sort-row{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink3);}
+.ssel{padding:5px 7px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-size:11.5px;color:var(--ink);background:var(--surf);outline:none;}
+.vtog{display:flex;gap:2px;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:2px;background:var(--bg);}
+.vb{width:25px;height:23px;display:flex;align-items:center;justify-content:center;border-radius:4px;cursor:pointer;color:var(--ink3);transition:all .12s;border:none;background:transparent;font-size:12px;}
+.vb.on{background:var(--red);color:#fff;}
+
+/* Cards */
+.cg{display:grid;gap:9px;}
+.cg.list{grid-template-columns:1fr;}
+.cg.grid{grid-template-columns:repeat(auto-fill,minmax(285px,1fr));}
+.no-res{text-align:center;padding:60px 20px;color:var(--ink3);}
+.no-res-ic{font-size:40px;margin-bottom:12px;}
+
+.card{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:14px 16px;transition:all var(--trans);cursor:pointer;position:relative;overflow:hidden;animation:cin .2s ease both;}
+@keyframes cin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.card:hover{border-color:var(--red);box-shadow:var(--sh);transform:translateY(-1px);}
+.card.enr{border-color:var(--grn);}
+.card.wl{border-color:var(--amb);}
+.card-bar{position:absolute;top:0;left:0;width:3px;height:100%;background:var(--bdr);transition:background var(--trans);}
+.card:hover .card-bar{background:var(--red);}
+.card.enr .card-bar{background:var(--grn);}
+.card.wl  .card-bar{background:var(--amb);}
+
+.ctop{display:flex;align-items:flex-start;gap:8px;margin-bottom:5px;}
+.ccbadge{background:var(--red-l);color:var(--red-d);font-family:'Epilogue',sans-serif;font-weight:700;font-size:10px;padding:2px 8px;border-radius:4px;white-space:nowrap;flex-shrink:0;letter-spacing:.05em;}
+.card.enr .ccbadge{background:rgba(6,107,63,.1);color:var(--grn);}
+.card.wl  .ccbadge{background:rgba(154,84,0,.1);color:var(--amb);}
+.cstatus{margin-left:auto;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;flex-shrink:0;white-space:nowrap;}
+.s-op{background:rgba(6,107,63,.1);color:var(--grn);}
+.s-wl{background:rgba(154,84,0,.1);color:var(--amb);}
+.s-fu{background:rgba(200,16,46,.1);color:var(--red);}
+.s-en{background:rgba(20,71,192,.1);color:var(--blue);}
+
+/* Star rating display */
+.crating{display:flex;align-items:center;gap:4px;margin-bottom:3px;}
+.stars{font-size:11px;letter-spacing:1px;line-height:1;}
+.rcount{font-size:10px;color:var(--ink3);}
+
+.ctitle{font-family:'Instrument Serif',serif;font-size:15px;line-height:1.3;margin-bottom:4px;letter-spacing:-.01em;}
+.cmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--ink3);margin-bottom:6px;}
+.ctags{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px;}
+.ctag{font-size:10px;padding:2px 6px;border-radius:3px;font-weight:500;background:var(--surf2);color:var(--ink3);border:1px solid var(--bdr);}
+.cfoot{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--bdr);}
+.ebar-w{flex:1;}
+.etxt{display:flex;justify-content:space-between;font-size:10px;color:var(--ink3);margin-bottom:3px;font-weight:500;}
+.ebar{height:3px;background:var(--surf2);border-radius:2px;overflow:hidden;}
+.efill{height:100%;border-radius:2px;transition:width .3s;}
+.ef-op{background:var(--grn);}
+.ef-wl{background:var(--amb);}
+.ef-fu{background:var(--red);}
+.abtn{padding:5px 12px;border-radius:var(--rs);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .13s;border:none;font-family:'Epilogue',sans-serif;white-space:nowrap;}
+.ab-enr{background:var(--red);color:#fff;}
+.ab-enr:hover{background:var(--red-d);box-shadow:0 3px 10px rgba(200,16,46,.3);}
+.ab-wl{background:rgba(154,84,0,.1);color:var(--amb);border:1.5px solid rgba(154,84,0,.25);}
+.ab-wl:hover{background:rgba(154,84,0,.18);}
+.ab-drop{background:rgba(200,16,46,.1);color:var(--red);border:1.5px solid rgba(200,16,46,.2);}
+.ab-drop:hover{background:rgba(200,16,46,.18);}
+.ab-full{background:var(--surf2);color:var(--ink3);cursor:not-allowed;}
+
+/* Schedule sidebar */
+.sp{width:250px;min-width:250px;background:var(--surf);border-left:1px solid var(--bdr);display:flex;flex-direction:column;overflow:hidden;}
+.sp-hdr{padding:13px 15px 11px;border-bottom:1px solid var(--bdr);}
+.sp-title{font-family:'Instrument Serif',serif;font-size:15.5px;letter-spacing:-.01em;margin-bottom:2px;}
+.sp-sub{font-size:11px;color:var(--ink3);}
+.sp-list{flex:1;overflow-y:auto;padding:10px 11px;}
+.ei{padding:9px 11px;background:var(--bg);border:1.5px solid var(--bdr);border-radius:var(--rs);margin-bottom:6px;animation:slin .18s ease;}
+@keyframes slin{from{opacity:0;transform:translateX(5px)}to{opacity:1;transform:none}}
+.ei.ewl{border-color:rgba(154,84,0,.3);background:rgba(154,84,0,.04);}
+.ei-code{font-size:10.5px;font-weight:700;color:var(--red);margin-bottom:2px;letter-spacing:.04em;}
+.ei-name{font-size:11.5px;font-weight:500;color:var(--ink);line-height:1.3;margin-bottom:2px;}
+.ei-meta{font-size:10px;color:var(--ink3);}
+.ei-pos{font-size:10px;color:var(--amb);font-weight:600;margin-top:2px;}
+.ei-drop{display:block;width:100%;margin-top:6px;padding:3px;background:transparent;border:1px solid rgba(200,16,46,.25);border-radius:4px;color:var(--red);font-size:10.5px;font-family:'Epilogue',sans-serif;cursor:pointer;font-weight:500;transition:background .11s;}
+.ei-drop:hover{background:rgba(200,16,46,.08);}
+.empty-sp{text-align:center;padding:30px 12px;color:var(--ink3);font-size:12px;line-height:1.7;}
+.sp-sum{padding:11px 15px;border-top:1px solid var(--bdr);background:var(--bg);}
+.srow{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-bottom:4px;}
+.srow.tot{font-weight:700;color:var(--ink);font-size:12.5px;padding-top:6px;border-top:1px solid var(--bdr);margin-top:2px;}
+.sub-btn{width:100%;margin-top:10px;padding:10px;background:var(--red);color:#fff;border:none;border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .14s;letter-spacing:.04em;text-transform:uppercase;}
+.sub-btn:hover{background:var(--red-d);box-shadow:0 4px 14px rgba(200,16,46,.3);transform:translateY(-1px);}
+
+/* ════════════════════════════════════════
+   SCHEDULE VIEW
+════════════════════════════════════════ */
+#schedView{display:none;flex:1;overflow:hidden;flex-direction:column;}
+#schedView.on{display:flex;}
+.sched-top{height:56px;background:var(--surf);border-bottom:1px solid var(--bdr);display:flex;align-items:center;padding:0 24px;gap:14px;flex-shrink:0;}
+.sched-title{font-family:'Instrument Serif',serif;font-size:20px;letter-spacing:-.01em;}
+.sched-body{flex:1;overflow:auto;padding:20px 24px;background:var(--bg);}
+
+/* Weekly grid */
+.week-grid-wrap{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);overflow:hidden;min-width:640px;box-shadow:var(--sh);}
+.wg-head{display:grid;grid-template-columns:52px repeat(5,1fr);border-bottom:1.5px solid var(--bdr);}
+.wg-corner{background:var(--surf2);}
+.wg-day{background:var(--surf2);border-left:1px solid var(--bdr);padding:10px 8px;text-align:center;font-size:11.5px;font-weight:700;color:var(--ink2);letter-spacing:.04em;text-transform:uppercase;}
+.wg-body{display:grid;grid-template-columns:52px repeat(5,1fr);}
+.wg-hr{border-top:1px solid var(--bdr);padding:0 5px;display:flex;align-items:flex-start;padding-top:4px;font-size:9.5px;color:var(--ink3);font-weight:500;background:var(--surf2);}
+.wg-cell{border-top:1px solid var(--bdr);border-left:1px solid var(--bdr);position:relative;background:var(--surf);}
+.wg-cell:nth-child(even){background:var(--bg);}
+.sched-block{
+  position:absolute;left:2px;right:2px;border-radius:6px;
+  padding:4px 6px;overflow:hidden;cursor:pointer;
+  transition:filter .12s,transform .12s;z-index:2;
+}
+.sched-block:hover{filter:brightness(.9);transform:scale(1.01);}
+.sb-code{font-size:9.5px;font-weight:700;color:rgba(255,255,255,.95);letter-spacing:.04em;margin-bottom:1px;}
+.sb-name{font-size:9px;color:rgba(255,255,255,.78);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.sb-time{font-size:8.5px;color:rgba(255,255,255,.65);margin-top:2px;}
+.empty-sched{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink3);padding:40px;}
+
+/* ICS export notice */
+.export-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+
+/* ── EXAM / DEGREE / FINANCE SHARED STYLES ── */
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:24px;}
+.info-card{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:18px 20px;transition:border-color var(--trans);}
+.info-card:hover{border-color:var(--bdr2);}
+.info-card-icon{font-size:26px;margin-bottom:10px;}
+.info-card-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px;}
+.info-card-value{font-family:'Instrument Serif',serif;font-size:26px;color:var(--ink);letter-spacing:-.02em;line-height:1;}
+.info-card-sub{font-size:11.5px;color:var(--ink3);margin-top:4px;}
+.section-hdr{font-family:'Instrument Serif',serif;font-size:18px;letter-spacing:-.01em;margin-bottom:14px;padding-bottom:10px;border-bottom:1.5px solid var(--bdr);}
+
+/* Exam list */
+.exam-list{display:flex;flex-direction:column;gap:10px;margin-bottom:28px;}
+.exam-item{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:15px 18px;display:flex;align-items:center;gap:16px;transition:all var(--trans);}
+.exam-item:hover{border-color:var(--bdr2);box-shadow:var(--sh);}
+.exam-date{text-align:center;min-width:54px;flex-shrink:0;}
+.exam-date-d{font-family:'Instrument Serif',serif;font-size:28px;color:var(--red);line-height:1;font-weight:400;}
+.exam-date-m{font-size:10px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;}
+.exam-divider{width:1px;height:44px;background:var(--bdr);flex-shrink:0;}
+.exam-info{flex:1;}
+.exam-code{font-size:10.5px;font-weight:700;color:var(--red);letter-spacing:.05em;margin-bottom:2px;}
+.exam-name{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:2px;}
+.exam-meta{font-size:11.5px;color:var(--ink3);}
+.exam-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;flex-shrink:0;}
+.exam-final{background:rgba(200,16,46,.1);color:var(--red);}
+.exam-mid{background:rgba(20,71,192,.1);color:var(--blue);}
+.exam-quiz{background:rgba(6,107,63,.1);color:var(--grn);}
+.no-exams{text-align:center;padding:48px 20px;color:var(--ink3);}
+
+/* Degree audit */
+.req-group{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);margin-bottom:14px;overflow:hidden;}
+.req-group-hdr{padding:14px 18px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background var(--trans);}
+.req-group-hdr:hover{background:var(--surf2);}
+.req-group-title{font-size:13.5px;font-weight:700;color:var(--ink);flex:1;}
+.req-group-prog{font-size:11.5px;color:var(--ink3);}
+.req-prog-bar{height:4px;background:var(--surf2);border-radius:20px;overflow:hidden;width:80px;flex-shrink:0;}
+.req-prog-fill{height:100%;border-radius:20px;transition:width .4s ease;}
+.req-prog-fill.done{background:var(--grn);}
+.req-prog-fill.part{background:var(--amb);}
+.req-prog-fill.none{background:var(--bdr2);}
+.req-courses{border-top:1px solid var(--bdr);padding:12px 18px;display:none;}
+.req-courses.open{display:block;}
+.req-course-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:12.5px;}
+.req-course-row:last-child{border:none;}
+.req-check{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;}
+.rc-done{background:rgba(6,107,63,.12);color:var(--grn);}
+.rc-pend{background:rgba(200,16,46,.08);color:var(--ink3);}
+.rc-code{font-weight:700;color:var(--ink2);min-width:90px;}
+.rc-name{flex:1;color:var(--ink3);}
+.rc-cr{color:var(--ink3);font-size:11px;}
+
+/* Finance */
+.finance-summary{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:28px;}
+.fin-card{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:16px 18px;}
+.fin-card.alert{border-color:rgba(200,16,46,.3);background:var(--red-l);}
+.fin-card.ok{border-color:rgba(6,107,63,.25);}
+.fin-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);margin-bottom:5px;}
+.fin-amount{font-family:'Instrument Serif',serif;font-size:28px;color:var(--ink);letter-spacing:-.02em;line-height:1;}
+.fin-sub{font-size:11.5px;color:var(--ink3);margin-top:4px;}
+.fin-table{width:100%;border-collapse:collapse;background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);overflow:hidden;margin-bottom:20px;}
+.fin-table th{background:var(--surf2);padding:10px 16px;text-align:left;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);border-bottom:1.5px solid var(--bdr);}
+.fin-table td{padding:11px 16px;border-bottom:1px solid var(--bdr);font-size:13px;color:var(--ink2);}
+.fin-table tr:last-child td{border-bottom:none;}
+.fin-table td:last-child{text-align:right;font-weight:600;}
+.fin-table .total-row td{font-weight:700;color:var(--ink);background:var(--surf2);font-size:13.5px;}
+.fin-table .paid{color:var(--grn);}
+.fin-table .owing{color:var(--red);}
+.deadline-list{display:flex;flex-direction:column;gap:8px;}
+.deadline-row{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--rs);padding:11px 15px;display:flex;align-items:center;gap:12px;}
+.deadline-row.urgent{border-color:rgba(200,16,46,.3);background:var(--red-l);}
+.dl-date{font-size:11px;font-weight:700;color:var(--ink2);min-width:72px;flex-shrink:0;}
+.dl-label{flex:1;font-size:13px;color:var(--ink);}
+.dl-amount{font-size:13px;font-weight:700;color:var(--ink);}
+.dl-paid{color:var(--grn);font-size:12px;font-weight:600;}
+.export-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;transition:all var(--trans);}
+.export-btn:hover{border-color:var(--blue);color:var(--blue);background:rgba(20,71,192,.04);}
+
+/* ════════════════════════════════════════
+   CONFLICT DIALOG
+════════════════════════════════════════ */
+.dialog-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:800;display:flex;align-items:center;justify-content:center;padding:24px;animation:fadeIn .14s;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.dialog{background:var(--surf);border-radius:var(--rl);width:100%;max-width:420px;box-shadow:var(--sh-lg);animation:mIn .2s ease;overflow:hidden;}
+@keyframes mIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+.dialog-bar{height:3px;}
+.dialog-bar.conflict{background:linear-gradient(90deg,#b45309,#d97706);}
+.dialog-bar.prereq{background:linear-gradient(90deg,var(--blue),#3b82f6);}
+.dialog-body{padding:26px;}
+.dialog-icon{font-size:30px;margin-bottom:10px;}
+.dialog-h{font-family:'Instrument Serif',serif;font-size:21px;letter-spacing:-.01em;margin-bottom:7px;}
+.dialog-p{font-size:13px;color:var(--ink2);line-height:1.65;margin-bottom:16px;}
+.conflict-list{background:rgba(154,84,0,.06);border:1.5px solid rgba(154,84,0,.18);border-radius:var(--rs);padding:9px 11px;margin-bottom:16px;}
+.ci{font-size:12.5px;color:var(--amb);margin-bottom:2px;font-weight:500;}
+.prereq-list{background:rgba(20,71,192,.06);border:1.5px solid rgba(20,71,192,.18);border-radius:var(--rs);padding:9px 11px;margin-bottom:16px;font-size:12.5px;color:var(--blue);line-height:1.6;}
+.dialog-acts{display:flex;gap:8px;}
+.d-cancel{flex:1;padding:10px;background:var(--surf2);border:1.5px solid var(--bdr);border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-size:13px;font-weight:500;color:var(--ink2);cursor:pointer;transition:all .12s;}
+.d-cancel:hover{border-color:var(--bdr2);}
+.d-confirm-conflict{flex:2;padding:10px;background:#b45309;color:#fff;border:none;border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .14s;}
+.d-confirm-conflict:hover{background:#92400e;}
+.d-confirm-prereq{flex:2;padding:10px;background:var(--blue);color:#fff;border:none;border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .14s;}
+.d-confirm-prereq:hover{background:#1034a6;}
+
+/* ════════════════════════════════════════
+   RATING MODAL
+════════════════════════════════════════ */
+.rate-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:700;display:flex;align-items:center;justify-content:center;padding:24px;animation:fadeIn .14s;}
+.rate-modal{background:var(--surf);border-radius:var(--rl);width:100%;max-width:380px;box-shadow:var(--sh-lg);animation:mIn .2s;overflow:hidden;}
+.rate-top{height:3px;background:linear-gradient(90deg,var(--red),var(--red-m));}
+.rate-body{padding:26px;}
+.rate-h{font-family:'Instrument Serif',serif;font-size:21px;letter-spacing:-.01em;margin-bottom:5px;}
+.rate-sub{font-size:12.5px;color:var(--ink3);margin-bottom:20px;}
+.star-row{display:flex;gap:6px;margin-bottom:16px;}
+.star-btn{font-size:28px;cursor:pointer;transition:transform .1s,filter .1s;background:none;border:none;line-height:1;}
+.star-btn:hover{transform:scale(1.15);}
+.star-btn.lit{filter:none;}
+.star-btn:not(.lit){filter:grayscale(1) opacity(.3);}
+.rate-comment{width:100%;padding:10px 12px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-size:13px;resize:none;height:80px;color:var(--ink);background:var(--bg);outline:none;transition:border-color var(--trans);}
+.rate-comment:focus{border-color:var(--red);}
+.rate-acts{display:flex;gap:8px;margin-top:14px;}
+
+/* ════════════════════════════════════════
+   DETAIL MODAL
+════════════════════════════════════════ */
+.dm-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .14s;}
+.dm{background:var(--surf);border-radius:var(--rl);width:100%;max-width:520px;max-height:86vh;overflow-y:auto;box-shadow:var(--sh-lg);animation:mIn .2s;}
+.dm-hdr{padding:22px 24px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.dm-close{background:var(--surf2);border:none;border-radius:50%;width:27px;height:27px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--ink2);flex-shrink:0;transition:background .11s;}
+.dm-close:hover{background:var(--bdr);}
+.dm-body{padding:13px 24px 24px;}
+.dm-sec{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:7px;margin-top:16px;}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.di{background:var(--bg);border-radius:var(--rs);padding:8px 10px;}
+.dl{font-size:10px;color:var(--ink3);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;}
+.dv{font-size:12.5px;font-weight:500;color:var(--ink);}
+.prereq-box{background:rgba(20,71,192,.06);border:1.5px solid rgba(20,71,192,.18);border-radius:var(--rs);padding:9px 11px;font-size:12px;color:var(--blue);line-height:1.55;margin-top:8px;}
+.dm-desc{font-size:13px;color:var(--ink2);line-height:1.7;margin-top:12px;}
+
+/* Community ratings section in detail */
+.reviews-wrap{margin-top:10px;}
+.review-item{border-top:1px solid var(--bdr);padding:10px 0;}
+.ri-top{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.ri-stars{font-size:12px;letter-spacing:1px;}
+.ri-date{font-size:10.5px;color:var(--ink3);margin-left:auto;}
+.ri-comment{font-size:12.5px;color:var(--ink2);line-height:1.55;}
+
+/* ════════════════════════════════════════
+   TOAST + SPINNER + UTILS
+════════════════════════════════════════ */
+.tc{position:fixed;bottom:20px;right:20px;z-index:1000;display:flex;flex-direction:column;gap:6px;}
+.toast{padding:10px 15px;border-radius:var(--rs);font-size:12.5px;font-weight:500;box-shadow:var(--sh-lg);animation:tIn .2s ease;display:flex;align-items:center;gap:7px;max-width:285px;line-height:1.4;}
+@keyframes tIn{from{opacity:0;transform:translateY(7px) scale(.96)}to{opacity:1;transform:none}}
+.ts{background:var(--grn);color:#fff;}
+.tw{background:var(--amb);color:#fff;}
+.te{background:var(--red);color:#fff;}
+.ti{background:var(--ink);color:#fff;}
+
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--rs);font-family:'Epilogue',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .13s;border:none;}
+.btn-p{background:var(--red);color:#fff;}
+.btn-p:hover{background:var(--red-d);transform:translateY(-1px);box-shadow:0 4px 14px rgba(200,16,46,.28);}
+.btn-g{background:transparent;color:var(--ink2);border:1.5px solid var(--bdr);font-weight:500;}
+.btn-g:hover{background:var(--surf2);}
+
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:none;}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:10px;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="loginScreen">
+  <div class="lhero">
+    <div class="lhero-glow"></div>
+    <div class="lbrand">
+      <div class="lbadge">Y</div>
+      <div>
+        <div class="lbrand-name">York University</div>
+        <div class="lbrand-sub">Toronto, Ontario · Est. 1959</div>
+      </div>
+    </div>
+    <div class="lhero-mid">
+      <div class="lkicker">Student Enrolment Portal</div>
+      <div class="lh">Build your<br/>degree at<br/><em>York.</em></div>
+      <div class="lp">Real course data from 32 departments, live conflict detection, visual weekly scheduling, and community course ratings — everything REM should have always been.</div>
+    </div>
+    <div class="lstats">
+      <div class="lstat"><div class="lstat-n">700+</div><div class="lstat-l">Real Courses</div></div>
+      <div class="lstat"><div class="lstat-n">32</div><div class="lstat-l">Departments</div></div>
+      <div class="lstat"><div class="lstat-n">Live</div><div class="lstat-l">Conflict Alerts</div></div>
+    </div>
+  </div>
+
+  <div class="lform">
+    <div class="lf-kicker">Student Access</div>
+    <div class="lf-title">Enter your portal</div>
+    <div class="lf-sub">Type your name and student number and you're in. <b>No password, no registration.</b></div>
+
+    <div class="ferr" id="loginErr"><span>⚠</span><span id="loginErrMsg"></span></div>
+
+    <div class="field">
+      <label class="flabel" for="liName">Full Name</label>
+      <input class="finput" id="liName" type="text" placeholder="e.g. Jordan Smith" autocomplete="name"/>
+    </div>
+    <div class="field">
+      <label class="flabel" for="liNum">Student Number</label>
+      <input class="finput" id="liNum" type="text" placeholder="e.g. 219456782" maxlength="12"/>
+      <div class="fhint">Your 9-digit York student number</div>
+    </div>
+
+    <button class="go-btn" id="loginBtn" onclick="doLogin()">
+      <span id="loginLabel">Enter Portal</span>
+      <span id="loginArrow">→</span>
+      <div class="spin" id="loginSpin"></div>
+    </button>
+
+    <div class="lf-footer">
+      New student? Just enter your info — an account is created automatically.<br/>
+      Demo: <b>Jordan Smith</b> · <b>219456782</b>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ APP ══════════════ -->
+<div id="appShell">
+<div class="app">
+
+  <aside class="sb">
+    <div class="sb-top">
+      <div class="sb-brand">
+        <div class="sb-badge">Y</div>
+        <div>
+          <div class="sb-bname">York University</div>
+          <div class="sb-bsub">Student Portal</div>
+        </div>
+      </div>
+      <div class="sb-session-pill">
+        <span>Session</span>
+        <span>Fall / Winter 2025–26</span>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <!-- DASHBOARD GROUP -->
+      <div class="sb-grp open" id="grpDashboard">
+        <div class="sb-grp-hdr grp-dashboard" onclick="toggleGrp('grpDashboard')">
+          <span class="sb-grp-label">Dashboard</span>
+          <span class="sb-grp-chev">▾</span>
+        </div>
+        <div class="sb-grp-items">
+          <div class="ni ni-primary on" id="niSearch" onclick="showView('search')">🔍 Enrol &amp; Manage <span class="nibadge" id="cartBadge">0</span></div>
+          <div class="ni ni-primary" id="niSched" onclick="showView('sched')">📅 My Schedule</div>
+          <div class="ni ni-primary" onclick="toast('Profile &amp; Settings — coming in v2','i')">👤 Profile &amp; Settings</div>
+        </div>
+      </div>
+
+      <!-- ACADEMICS GROUP -->
+      <div class="sb-grp open" id="grpAcademics">
+        <div class="sb-grp-hdr grp-academics" onclick="toggleGrp('grpAcademics')">
+          <span class="sb-grp-label">Academics</span>
+          <span class="sb-grp-chev">▾</span>
+        </div>
+        <div class="sb-grp-items">
+          <div class="ni" id="niExams" onclick="showView('exams')">⏰ Timetable &amp; Exams</div>
+          <div class="ni" id="niDegree" onclick="showView('degree')">🎓 Degree Audit</div>
+          <div class="ni" onclick="toast('Academic Accommodations — coming in v2','i')">♿ Academic Accommodations</div>
+          <div class="ni" onclick="toast('Absence Declaration — coming in v2','i')">📝 Absence Declaration</div>
+          <div class="ni" onclick="toast('Planning Tools — coming in v2','i')">🗂 Planning Tools</div>
+          <div class="ni" onclick="toast('Academic History — coming in v2','i')">📜 Academic History</div>
+          <div class="ni" onclick="toast('Transcript &amp; Confirmation — coming in v2','i')">🗒 Transcript &amp; Enrolment</div>
+          <div class="ni" onclick="toast('Graduation — coming in v2','i')">🎓 Graduation &amp; Convocation</div>
+          <div class="ni" onclick="window.open('https://moodle.yorku.ca','_blank')">📚 Quercus (LMS) <span class="ni-ext">↗</span></div>
+        </div>
+      </div>
+
+      <!-- FINANCES GROUP -->
+      <div class="sb-grp open" id="grpFinances">
+        <div class="sb-grp-hdr grp-finances" onclick="toggleGrp('grpFinances')">
+          <span class="sb-grp-label">Finances</span>
+          <span class="sb-grp-chev">▾</span>
+        </div>
+        <div class="sb-grp-items">
+          <div class="ni" id="niFinance" onclick="showView('finance')">💳 Financial Account</div>
+          <div class="ni" id="niBudget" onclick="showView('budget')">📊 Budget Dashboard</div>
+          <div class="ni" onclick="toast('Payment portal — coming in v2','i')">💰 Make a Payment</div>
+          <div class="ni" id="niScholar" onclick="showView('scholar')">🏆 Grants, Aid &amp; Scholarships</div>
+          <div class="ni" onclick="toast('Tuition Fee Deferral — coming in v2','i')">📅 Tuition Fee Deferral</div>
+          <div class="ni" onclick="toast('Tax Forms — coming in v2','i')">🧾 Tax Forms</div>
+        </div>
+      </div>
+
+      <!-- LIFE GROUP -->
+      <div class="sb-grp" id="grpLife">
+        <div class="sb-grp-hdr grp-life" onclick="toggleGrp('grpLife')">
+          <span class="sb-grp-label">Life</span>
+          <span class="sb-grp-chev">▾</span>
+        </div>
+        <div class="sb-grp-items">
+          <div class="ni" onclick="toast('Health &amp; Wellness — coming in v2','i')">🏥 Health &amp; Wellness</div>
+          <div class="ni" onclick="toast('Involvement — coming in v2','i')">🤝 Involvement</div>
+          <div class="ni" id="niJobs" onclick="showView('jobs')">💼 Jobs &amp; Career Planning</div>
+          <div class="ni" id="niResearch" onclick="showView('research')">🔬 Research Opportunities</div>
+          <div class="ni" onclick="toast('Accessibility &amp; Equity — coming in v2','i')">♿ Accessibility &amp; Equity</div>
+          <div class="ni" onclick="toast('International — coming in v2','i')">🌍 International Opportunities</div>
+          <div class="ni" onclick="toast('Housing — coming in v2','i')">🏠 Housing</div>
+          <div class="ni" onclick="toast('Family Care — coming in v2','i')">👨‍👩‍👧 Family Care</div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="sb-progress">
+      <div class="sp-label">
+        <span>Degree Progress</span>
+        <span id="degPct">0%</span>
+      </div>
+      <div class="sp-bar"><div class="sp-fill" id="degFill" style="width:0%"></div></div>
+      <div class="sp-sub" id="degSub">0 / 120 credits</div>
+    </div>
+
+    <div class="sb-user">
+      <div class="sb-ava" id="sbAva">?</div>
+      <div style="flex:1;min-width:0">
+        <div class="sb-uname" id="sbName">—</div>
+        <div class="sb-uid" id="sbId">—</div>
+      </div>
+      <div class="sb-actions">
+        <button class="sb-icon-btn" id="darkBtn" title="Toggle dark mode" onclick="toggleDark()">🌙</button>
+        <button class="sb-icon-btn" title="Sign out" onclick="doLogout()">⏏</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="view-tabs">
+      <button class="vtab on" id="vtSearch" onclick="showView('search')">🔍 Courses</button>
+      <button class="vtab" id="vtSched" onclick="showView('sched')">📅 Schedule</button>
+      <button class="vtab" id="vtExams" onclick="showView('exams')">⏰ Exams</button>
+      <button class="vtab" id="vtDegree" onclick="showView('degree')">🎓 Degree</button>
+      <button class="vtab" id="vtFinance" onclick="showView('finance')">💳 Finances</button>
+      <button class="vtab" id="vtBudget" onclick="showView('budget')">📊 Budget</button>
+      <button class="vtab" id="vtScholar" onclick="showView('scholar')">🏆 Scholarships</button>
+      <button class="vtab" id="vtJobs" onclick="showView('jobs')">💼 Jobs</button>
+      <button class="vtab" id="vtResearch" onclick="showView('research')">🔬 Research</button>
+    </div>
+
+    <div class="sbar">
+      <div class="sdot load" id="sdot"></div>
+      <span id="stxt">Connecting…</span>
+      <span style="margin-left:auto;font-size:10.5px;opacity:.55">Supabase PostgreSQL · Yoki Course API · Realtime</span>
+    </div>
+
+    <!-- Announcements strip -->
+    <div class="ann-strip" id="annStrip"></div>
+
+    <!-- ── SEARCH VIEW ── -->
+    <div id="searchView" class="on">
+      <div class="s-topbar">
+        <span class="stitle">Course Enrolment</span>
+        <div class="sdiv"></div>
+        <div class="sbox">
+          <span class="sbox-ic">🔍</span>
+          <input id="qInput" type="text" placeholder="Search by code (EECS 2030) or name (Corporate Finance)…" oninput="renderCourses()"/>
+        </div>
+        <div class="s-acts">
+          <button class="btn btn-g" onclick="showView('sched')">📅 Schedule</button>
+          <button class="btn btn-p" onclick="doSubmit()">✓ Submit</button>
+        </div>
+      </div>
+
+      <div class="loading-state" id="loadState">
+        <div class="load-spin"></div>
+        <span>Fetching York course catalog…</span>
+        <span class="load-detail" id="loadDetail"></span>
+      </div>
+
+      <div class="search-body" id="searchBody" style="display:none">
+        <div class="fp">
+          <div class="fg">
+            <div class="fgt">Department</div>
+            <div class="chips" id="deptChips">
+              <button class="chip on" onclick="setF('dept',this,'all')">All</button>
+            </div>
+          </div>
+          <div class="fg">
+            <div class="fgt">Term</div>
+            <select class="fsel" id="termF" onchange="renderCourses()">
+              <option value="all">All Terms</option>
+              <option value="Fall">Fall 2025</option>
+              <option value="Winter">Winter 2026</option>
+            </select>
+          </div>
+          <div class="fg">
+            <div class="fgt">Format</div>
+            <div class="chips" id="fmtChips">
+              <button class="chip on" onclick="setF('fmt',this,'all')">All</button>
+              <button class="chip" onclick="setF('fmt',this,'In-Person')">In-Person</button>
+              <button class="chip" onclick="setF('fmt',this,'Hybrid')">Hybrid</button>
+              <button class="chip" onclick="setF('fmt',this,'Online')">Online</button>
+            </div>
+          </div>
+          <div class="fg">
+            <div class="fgt">Day</div>
+            <div class="chips" id="dayChips">
+              <button class="chip on" onclick="setF('day',this,'all')">All</button>
+              <button class="chip" onclick="setF('day',this,'Mon')">M</button>
+              <button class="chip" onclick="setF('day',this,'Tue')">T</button>
+              <button class="chip" onclick="setF('day',this,'Wed')">W</button>
+              <button class="chip" onclick="setF('day',this,'Thu')">Th</button>
+              <button class="chip" onclick="setF('day',this,'Fri')">F</button>
+            </div>
+          </div>
+          <div class="fg">
+            <div class="fgt">Level</div>
+            <select class="fsel" id="lvlF" onchange="renderCourses()">
+              <option value="all">All Levels</option>
+              <option value="1">1000 — First Year</option>
+              <option value="2">2000 — Second Year</option>
+              <option value="3">3000 — Third Year</option>
+              <option value="4">4000 — Fourth Year</option>
+              <option value="5">5000 — Graduate</option>
+            </select>
+          </div>
+          <div class="fg">
+            <div class="fgt">Availability</div>
+            <div class="ftog" onclick="toggleOpen()">Open Only<div class="tog" id="openTog"><div class="togk"></div></div></div>
+          </div>
+          <div class="fg">
+            <div class="fgt">Max Credits</div>
+            <input type="range" min="1" max="6" value="6" step="1" id="crSlider" style="width:100%;accent-color:var(--red)" oninput="renderCourses();document.getElementById('crVal').textContent=this.value"/>
+            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3);margin-top:3px">
+              <span>1</span><span>Max: <b id="crVal">6</b></span><span>6</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ca" id="courseArea">
+          <div class="ca-hdr">
+            <span class="ccount" id="ccount">— courses</span>
+            <span class="api-tag">📡 Yoki API</span>
+            <div class="sort-row">
+              Sort:<select class="ssel" id="sortSel" onchange="renderCourses()">
+                <option value="code">Code</option>
+                <option value="name">Name</option>
+                <option value="rating">Rating</option>
+                <option value="enrol">Enrolment</option>
+              </select>
+              <div class="vtog">
+                <button class="vb on" id="lvBtn" onclick="setView('list')">☰</button>
+                <button class="vb" id="gvBtn" onclick="setView('grid')">⊞</button>
+              </div>
+            </div>
+          </div>
+          <div class="cg list" id="cGrid"></div>
+        </div>
+
+        <div class="sp">
+          <div class="sp-hdr">
+            <div class="sp-title">My Enrolment</div>
+            <div class="sp-sub" id="spSub">0 courses · 0 credits</div>
+          </div>
+          <div class="sp-list" id="spList"><div class="empty-sp">📚<br/>No courses added yet.</div></div>
+          <div class="sp-sum" id="spSum" style="display:none">
+            <div class="srow"><span>Enrolled</span><span id="sE">0</span></div>
+            <div class="srow"><span>Credits</span><span id="sC">0</span></div>
+            <div class="srow"><span>Waitlisted</span><span id="sW">0</span></div>
+            <div class="srow"><span>Tuition Est.</span><span id="sTuition" style="color:var(--grn)">$0</span></div>
+            <div class="srow tot"><span>Status</span><span style="color:var(--grn)">✓ Valid</span></div>
+            <button class="sub-btn" onclick="doSubmit()">Confirm Enrolment</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SCHEDULE VIEW ── -->
+    <div id="schedView">
+      <div class="sched-top">
+        <span class="sched-title">My Weekly Schedule</span>
+        <span style="font-size:12px;color:var(--ink3)">Fall / Winter 2025–26</span>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <button class="export-btn" onclick="exportICS()">📅 Export to Calendar (.ics)</button>
+          <button class="btn btn-g" onclick="showView('search')">+ Add Courses</button>
+        </div>
+      </div>
+      <div class="sched-body" id="schedBody">
+        <div class="empty-sched" id="schedEmpty">
+          <div style="font-size:44px">📅</div>
+          <div style="font-size:15px;font-weight:600;color:var(--ink2)">Your schedule is empty</div>
+          <div style="font-size:13px;color:var(--ink3)">Enrol in courses and they'll appear here automatically</div>
+        </div>
+        <div id="schedGrid" style="display:none">
+          <div class="export-row">
+            <span style="font-size:12px;color:var(--ink3)" id="schedSummary"></span>
+          </div>
+          <div class="week-grid-wrap" id="weekGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EXAM SCHEDULE VIEW ── -->
+    <div id="examsView" style="display:none;flex:1;overflow:hidden;flex-direction:column;">
+      <div class="sched-top">
+        <span class="sched-title">Exam Schedule</span>
+        <span style="font-size:12px;color:var(--ink3)">Fall / Winter 2025–26</span>
+        <button class="export-btn" style="margin-left:auto" onclick="exportExamsICS()">📅 Export Exams (.ics)</button>
+      </div>
+      <div class="sched-body">
+        <div id="examContent"></div>
+      </div>
+    </div>
+
+    <!-- ── DEGREE AUDIT VIEW ── -->
+    <div id="degreeView" style="display:none;flex:1;overflow:hidden;flex-direction:column;">
+      <div class="sched-top">
+        <span class="sched-title">Degree Audit</span>
+        <span style="font-size:12px;color:var(--ink3)" id="degreeProgram">—</span>
+        <span style="margin-left:auto;font-size:12px;color:var(--grn);font-weight:600" id="degreeReadiness"></span>
+      </div>
+      <div class="sched-body">
+        <div id="degreeContent"></div>
+      </div>
+    </div>
+
+    <!-- ── FINANCES VIEW ── -->
+    <div id="financeView" style="display:none;flex:1;overflow:hidden;flex-direction:column;">
+      <div class="sched-top">
+        <span class="sched-title">Finances & Fees</span>
+        <span style="font-size:12px;color:var(--ink3)">2025–26 Academic Year</span>
+      </div>
+      <div class="sched-body">
+        <div id="financeContent"></div>
+      </div>
+    </div>
+
+    <!-- ── BUDGET VIEW ── -->
+    <div id="budgetView" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+      <div class="view-page-hdr">
+        <div class="view-page-title">💰 Budget &amp; Financial Planning</div>
+        <div class="view-page-sub">Track tuition, expenses, and financial aid for 2025–26</div>
+      </div>
+      <div class="view-page-body" id="budgetContent"></div>
+    </div>
+
+    <!-- ── SCHOLARSHIP VIEW ── -->
+    <div id="scholarView" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+      <div class="view-page-hdr">
+        <div class="view-page-title">🏆 Scholarships &amp; Bursaries</div>
+        <div class="view-page-sub">Browse opportunities, filter by eligibility, and save to apply later</div>
+      </div>
+      <div class="view-page-body" id="scholarContent"></div>
+    </div>
+
+    <!-- ── JOBS VIEW ── -->
+    <div id="jobsView" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+      <div class="view-page-hdr">
+        <div class="view-page-title">💼 Jobs &amp; Career Planning</div>
+        <div class="view-page-sub">On-campus jobs, work-study positions, and student employment</div>
+      </div>
+      <div class="view-page-body" id="jobsContent"></div>
+    </div>
+
+    <!-- ── RESEARCH VIEW ── -->
+    <div id="researchView" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+      <div class="view-page-hdr">
+        <div class="view-page-title">🔬 Research Opportunities</div>
+        <div class="view-page-sub">Undergraduate research assistant roles and professor-led projects</div>
+      </div>
+      <div class="view-page-body" id="researchContent"></div>
+    </div>
+
+  </main>
+</div>
+</div>
+
+<!-- Conflict Dialog -->
+<div class="dialog-ov" id="conflictDlg" style="display:none">
+  <div class="dialog">
+    <div class="dialog-bar conflict"></div>
+    <div class="dialog-body">
+      <div class="dialog-icon">⚠️</div>
+      <div class="dialog-h">Schedule Conflict</div>
+      <div class="dialog-p" id="cDlgMsg"></div>
+      <div class="conflict-list" id="cDlgList"></div>
+      <div class="dialog-acts">
+        <button class="d-cancel" onclick="closeDialog('conflict')">Cancel</button>
+        <button class="d-confirm-conflict" id="cDlgForce">Enrol Anyway</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Prereq Dialog -->
+<div class="dialog-ov" id="prereqDlg" style="display:none">
+  <div class="dialog">
+    <div class="dialog-bar prereq"></div>
+    <div class="dialog-body">
+      <div class="dialog-icon">📋</div>
+      <div class="dialog-h">Prerequisites Required</div>
+      <div class="dialog-p" id="pDlgMsg"></div>
+      <div class="prereq-list" id="pDlgList"></div>
+      <div class="dialog-acts">
+        <button class="d-cancel" onclick="closeDialog('prereq')">Cancel</button>
+        <button class="d-confirm-prereq" id="pDlgForce">Enrol Anyway</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Rating Modal -->
+<div class="rate-ov" id="rateDlg" style="display:none" onclick="closeRateIfBg(event)">
+  <div class="rate-modal">
+    <div class="rate-top"></div>
+    <div class="rate-body">
+      <div class="rate-h" id="rateTitle">Rate this course</div>
+      <div class="rate-sub" id="rateSub"></div>
+      <div class="star-row" id="starRow">
+        <button class="star-btn" data-v="1" onclick="setStar(1)">⭐</button>
+        <button class="star-btn" data-v="2" onclick="setStar(2)">⭐</button>
+        <button class="star-btn" data-v="3" onclick="setStar(3)">⭐</button>
+        <button class="star-btn" data-v="4" onclick="setStar(4)">⭐</button>
+        <button class="star-btn" data-v="5" onclick="setStar(5)">⭐</button>
+      </div>
+      <textarea class="rate-comment" id="rateComment" placeholder="Optional comment (e.g. workload, professor style, tips)…"></textarea>
+      <div class="rate-acts">
+        <button class="d-cancel" onclick="closeDialog('rate')">Cancel</button>
+        <button class="btn btn-p" style="flex:2" onclick="submitRating()">Submit Rating</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="dm-ov" id="dmOv" style="display:none" onclick="closeDMBg(event)">
+  <div class="dm">
+    <div class="dm-hdr">
+      <div>
+        <div id="dmCode" style="font-size:10px;font-weight:700;color:var(--red);letter-spacing:.05em;margin-bottom:3px;font-family:'Epilogue',sans-serif"></div>
+        <div id="dmTitle" style="font-family:'Instrument Serif',serif;font-size:21px;line-height:1.2;letter-spacing:-.01em"></div>
+      </div>
+      <button class="dm-close" onclick="closeDM()">✕</button>
+    </div>
+    <div class="dm-body" id="dmBody"></div>
+  </div>
+</div>
+
+<div class="tc" id="tc"></div>
+
+<!-- ══════════════ SCRIPT ══════════════ ——
+  Full-stack features:
+  • Supabase PostgreSQL (students, enrollments, ratings, waitlist, announcements)
+  • Supabase Realtime (live seat count + announcement updates)
+  • Yoki API — real York course catalog (700+ courses, 32 depts)
+  • Conflict detection (time overlap check before enrol)
+  • Prerequisite checker (soft warning with override)
+  • Course ratings & reviews (stored per user in Supabase)
+  • Waitlist position tracking
+  • ICS calendar export (.ics file for Google/Apple Calendar)
+  • Dark mode (persisted in localStorage)
+  • Degree progress tracker (credits toward 120)
+  • Announcements panel (from Supabase, realtime)
+—— -->
+<script>
+// ╔══════════════════════════════════════════╗
+// ║  SUPABASE CONFIG                        ║
+// ║  supabase.com → Settings → API          ║
+// ╚══════════════════════════════════════════╝
+const SB_URL = 'YOUR_SUPABASE_URL';
+const SB_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SB_ON  = SB_URL !== 'YOUR_SUPABASE_URL';
+
+let sb = null;
+if (SB_ON) sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+// ── YOKI API ─────────────────────────────────────────────────────
+const YOKI = 'https://cdn.jsdelivr.net/gh/SSADC-at-york/Yoki@main/docs/data/courses';
+const DEPTS = ['actg','adms','anth','biol','chem','crim','econ','eecs',
+               'educ','engl','film','fine','geog','gwst','hist','hlst',
+               'itec','kine','law','ling','math','musc','nurs','phil',
+               'phys','pols','psyc','soci','sosc','thea','visa','writ'];
+
+const DEPT_FAC = {actg:'Schulich',adms:'LA&PS',anth:'LA&PS',biol:'Science',chem:'Science',
+  crim:'LA&PS',econ:'LA&PS',eecs:'Lassonde',educ:'Education',engl:'LA&PS',film:'Fine Arts',
+  fine:'Schulich',geog:'LA&PS',gwst:'LA&PS',hist:'LA&PS',hlst:'Health',itec:'Lassonde',
+  kine:'Health',law:'Osgoode',ling:'LA&PS',math:'Science',musc:'Fine Arts',nurs:'Health',
+  phil:'LA&PS',phys:'Science',pols:'LA&PS',psyc:'LA&PS',soci:'LA&PS',sosc:'LA&PS',
+  thea:'Fine Arts',visa:'Fine Arts',writ:'LA&PS'};
+
+function hc(s){let h=0;for(let i=0;i<s.length;i++)h=Math.imul(31,h)+s.charCodeAt(i)|0;return Math.abs(h);}
+const SLOTS=[{d:['Mon','Wed'],dur:90},{d:['Tue','Thu'],dur:90},{d:['Mon','Wed','Fri'],dur:60},
+  {d:['Tue','Thu'],dur:90},{d:['Wed'],dur:180},{d:['Mon','Wed'],dur:90},{d:['Fri'],dur:180}];
+const STARTS=[510,540,570,600,630,690,750,780,870,960,1080];
+const TERMS=['Fall','Fall','Winter','Fall','Winter','Winter','Fall','Winter'];
+const FMTS=['In-Person','In-Person','In-Person','Hybrid','Online','In-Person','In-Person','Hybrid'];
+
+function t2s(m){const h=Math.floor(m/60),mm=m%60;return`${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;}
+function genSlot(code){
+  const h=hc(code);
+  const sl=SLOTS[h%SLOTS.length];
+  const sm=STARTS[(h>>4)%STARTS.length];
+  return{days:sl.d,time:`${t2s(sm)}–${t2s(sm+sl.dur)}`,slot_start:sm,slot_end:sm+sl.dur,
+    format:FMTS[(h>>8)%FMTS.length],term:TERMS[(h>>12)%TERMS.length],
+    enrolled:(h%90)+10,cap:((h>>6)%50)+60};
+}
+
+// ── STATE ─────────────────────────────────────────────────────────
+let ALL = [];                  // all courses loaded from Yoki
+let ENR = new Map();           // code → course (enrolled)
+let WL  = new Map();           // code → course (waitlisted)
+let WL_POS = new Map();        // code → position number
+let RATINGS = new Map();       // code → {avg_rating, rating_count}
+let CU  = null;                // current user object
+let CV  = 'list';
+let AF  = {dept:'all',fmt:'all',day:'all',open:false};
+let _pendingCode = null;
+let _ratingCode  = null;
+let _ratingVal   = 0;
+let _darkMode    = localStorage.getItem('york_dark') === '1';
+
+// ── LOCAL FALLBACK ────────────────────────────────────────────────
+const LDB = {
+  _s:{}, _e:{},
+  load(){
+    try{this._s=JSON.parse(localStorage.getItem('yrk_s')||'{}');this._e=JSON.parse(localStorage.getItem('yrk_e')||'{}');}catch{}
+    if(!this._s['219456782'])this._s['219456782']={student_number:'219456782',full_name:'Jordan Smith'};
+    if(!this._s['200123456'])this._s['200123456']={student_number:'200123456',full_name:'Alex Chen'};
+  },
+  save(){localStorage.setItem('yrk_s',JSON.stringify(this._s));localStorage.setItem('yrk_e',JSON.stringify(this._e));},
+  get(n){return this._s[n]||null;},
+  set(n,name){this._s[n]={student_number:n,full_name:name};this.save();},
+  enrs(n){return this._e[n]||[];},
+  upsert(n,c,st,m){if(!this._e[n])this._e[n]=[];const i=this._e[n].findIndex(e=>e.course_code===c);const r={course_code:c,status:st,...m};if(i>=0)this._e[n][i]=r;else this._e[n].push(r);this.save();},
+  del(n,c){if(this._e[n])this._e[n]=this._e[n].filter(e=>e.course_code!==c);this.save();},
+  sess(n){localStorage.setItem('yrk_ss',n);},getSess(){return localStorage.getItem('yrk_ss');},clrSess(){localStorage.removeItem('yrk_ss');}
+};
+LDB.load();
+
+// ── DB API ────────────────────────────────────────────────────────
+const DB = {
+  async getStudent(num){
+    if(SB_ON){const{data}=await sb.from('students').select('*').eq('student_number',num).single();return data;}
+    return LDB.get(num);
+  },
+  async createStudent(num,name){
+    if(SB_ON){const{error}=await sb.from('students').insert({student_number:num,full_name:name});if(error)throw error;}
+    else LDB.set(num,name);
+  },
+  async updateDark(num,dark){
+    if(SB_ON) await sb.from('students').update({dark_mode:dark}).eq('student_number',num);
+  },
+  async getEnrollments(num){
+    if(SB_ON){
+      const{data:s}=await sb.from('students').select('id').eq('student_number',num).single();
+      if(!s)return[];
+      const{data}=await sb.from('enrollments').select('*').eq('student_id',s.id);
+      return data||[];
+    }
+    return LDB.enrs(num);
+  },
+  async sid(num){if(!SB_ON)return null;const{data}=await sb.from('students').select('id').eq('student_number',num).single();return data?.id;},
+  async upsertEnr(num,course,status){
+    const m={course_dept:course.dept,course_name:course.name,credits:course.credits,
+      slot_days:course.days,slot_time:course.time,slot_start:course.slot_start,
+      slot_end:course.slot_end,term:course.term,prereqs:course.prereqs||'',
+      format:course.format,faculty:course.faculty||''};
+    if(SB_ON){const id=await this.sid(num);await sb.from('enrollments').upsert({student_id:id,course_code:course.code,status,...m},{onConflict:'student_id,course_code'});}
+    else LDB.upsert(num,course.code,status,m);
+  },
+  async delEnr(num,code){
+    if(SB_ON){const id=await this.sid(num);await sb.from('enrollments').delete().match({student_id:id,course_code:code});}
+    else LDB.del(num,code);
+  },
+  async getRatings(){
+    if(!SB_ON)return[];
+    const{data}=await sb.from('course_rating_summary').select('*');
+    return data||[];
+  },
+  async getRatingsByCode(code){
+    if(!SB_ON)return[];
+    const{data}=await sb.from('course_ratings').select('rating,comment,rated_at').eq('course_code',code).order('rated_at',{ascending:false}).limit(10);
+    return data||[];
+  },
+  async upsertRating(num,code,rating,comment){
+    if(!SB_ON){toast('Ratings require Supabase connection','w');return;}
+    const id=await this.sid(num);
+    await sb.from('course_ratings').upsert({student_id:id,course_code:code,rating,comment},{onConflict:'student_id,course_code'});
+  },
+  async joinWL(num,code){
+    if(!SB_ON)return 1;
+    const id=await this.sid(num);
+    await sb.from('waitlist').upsert({student_id:id,course_code:code},{onConflict:'course_code,student_id'});
+    // get position
+    const{data}=await sb.from('waitlist_positions').select('position').eq('student_id',id).eq('course_code',code).single();
+    return data?.position||1;
+  },
+  async leaveWL(num,code){
+    if(!SB_ON)return;
+    const id=await this.sid(num);
+    await sb.from('waitlist').delete().match({student_id:id,course_code:code});
+  },
+  async getAnnouncements(){
+    if(!SB_ON)return[{title:'Local Mode',body:'Connect Supabase to see live announcements and save data to the cloud.',type:'info'}];
+    const{data}=await sb.from('announcements').select('*').eq('active',true).order('created_at',{ascending:false});
+    return data||[];
+  },
+  sess(n){SB_ON?localStorage.setItem('yrk_sbs',n):LDB.sess(n);},
+  getSess(){return SB_ON?localStorage.getItem('yrk_sbs'):LDB.getSess();},
+  clrSess(){SB_ON?localStorage.removeItem('yrk_sbs'):LDB.clrSess();}
+};
+
+// ── AUTH ──────────────────────────────────────────────────────────
+async function doLogin(){
+  const name = document.getElementById('liName').value.trim();
+  const num  = document.getElementById('liNum').value.trim().replace(/\s/g,'');
+  const errD = document.getElementById('loginErr');
+  const errM = document.getElementById('loginErrMsg');
+  if(!name){errM.textContent='Please enter your full name.';errD.style.display='flex';return;}
+  if(!/^\d{7,10}$/.test(num)){errM.textContent='Student number must be 7–10 digits.';errD.style.display='flex';return;}
+  errD.style.display='none';
+  setBtn('loginBtn','loginLabel','loginArrow','loginSpin',true);
+  try{
+    let s=await DB.getStudent(num);
+    if(!s){
+      await DB.createStudent(num,name);
+      s={student_number:num,full_name:name,dark_mode:false};
+    } else {
+      // Soft check — first name must match
+      if(s.full_name.split(' ')[0].toLowerCase()!==name.split(' ')[0].toLowerCase()
+         && s.full_name.toLowerCase()!==name.toLowerCase()){
+        errM.textContent='Name doesn\'t match. Try the name you registered with, or use a new student number.';
+        errD.style.display='flex';return;
+      }
+    }
+    DB.sess(num);
+    await launchApp(s);
+  }catch(e){errM.textContent='Error: '+e.message;errD.style.display='flex';}
+  finally{setBtn('loginBtn','loginLabel','loginArrow','loginSpin',false);}
+}
+
+async function launchApp(student){
+  CU=student;
+  // Apply dark mode
+  _darkMode = student.dark_mode || _darkMode;
+  applyDark();
+
+  // Load enrollments
+  const rows=await DB.getEnrollments(student.student_number);
+  ENR=new Map();WL=new Map();
+  rows.forEach(r=>{
+    const c={code:r.course_code,dept:r.course_dept||'',name:r.course_name||r.course_code,
+      credits:parseFloat(r.credits)||3,days:r.slot_days||[],time:r.slot_time||'',
+      slot_start:r.slot_start||0,slot_end:r.slot_end||0,term:r.term||'Fall',
+      prereqs:r.prereqs||'',format:r.format||'',faculty:r.faculty||''};
+    if(r.status==='enrolled')ENR.set(r.course_code,c);
+    else WL.set(r.course_code,c);
+  });
+
+  // Load ratings
+  const rdata=await DB.getRatings();
+  RATINGS=new Map(rdata.map(r=>[r.course_code,{avg:parseFloat(r.avg_rating),count:parseInt(r.rating_count)}]));
+
+  // Sidebar
+  const ini=student.full_name.split(' ').map(p=>p[0]).slice(0,2).join('');
+  document.getElementById('sbAva').textContent=ini;
+  document.getElementById('sbName').textContent=student.full_name;
+  document.getElementById('sbId').textContent=student.student_number.replace(/(\d{3})(\d{3})(\d+)/,'$1 $2 $3');
+
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appShell').style.display='block';
+
+  setStatus(SB_ON?'🟢 Supabase connected':'🟡 Local mode (add Supabase URL for persistence)','ok');
+
+  // Announcements
+  loadAnnouncements();
+
+  // Realtime subscriptions
+  if(SB_ON) setupRealtime();
+
+  updatePanel(); updateDegree(); renderSched();
+  await loadCourses();
+}
+
+function doLogout(){
+  DB.clrSess();CU=null;ENR=new Map();WL=new Map();ALL=[];
+  document.getElementById('appShell').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  toast('Signed out','i');
+}
+
+// ── SUPABASE REALTIME ──────────────────────────────────────────────
+function setupRealtime(){
+  sb.channel('public:announcements')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'announcements'},()=>loadAnnouncements())
+    .subscribe();
+  sb.channel('public:course_ratings')
+    .on('postgres_changes',{event:'*',schema:'public',table:'course_ratings'},async()=>{
+      const rdata=await DB.getRatings();
+      RATINGS=new Map(rdata.map(r=>[r.course_code,{avg:parseFloat(r.avg_rating),count:parseInt(r.rating_count)}]));
+      renderCourses();
+    })
+    .subscribe();
+}
+
+// ── ANNOUNCEMENTS ──────────────────────────────────────────────────
+let _annOpen=false;
+async function loadAnnouncements(){
+  const anns=await DB.getAnnouncements();
+  const strip=document.getElementById('annStrip');
+  const badge=document.getElementById('annBadge');
+  if(!anns.length){strip.innerHTML='';if(badge)badge.style.display='none';return;}
+  if(badge)badge.style.display='block';
+  strip.innerHTML=anns.map(a=>`<div class="ann-item ${a.type}"><span>📢</span><div><span class="ann-title">${a.title}.</span><span class="ann-body">${a.body}</span></div></div>`).join('');
+}
+function toggleAnn(){
+  _annOpen=!_annOpen;
+  document.getElementById('annStrip').classList.toggle('open',_annOpen);
+}
+
+// ── YOKI COURSE LOADER ────────────────────────────────────────────
+async function loadCourses(){
+  document.getElementById('loadState').style.display='flex';
+  document.getElementById('searchBody').style.display='none';
+  const dl=document.getElementById('loadDetail');
+  let loaded=0;
+
+  for(let i=0;i<DEPTS.length;i+=6){
+    const batch=DEPTS.slice(i,i+6);
+    const res=await Promise.all(batch.map(async d=>{
+      try{
+        const r=await fetch(`${YOKI}/${d}.json`);
+        if(!r.ok)return[];
+        const json=await r.json();
+        const raw=json.courses||(Array.isArray(json)?json:[]);
+        return raw.filter(c=>c.code&&c.name).map(c=>{
+          const code=`${d.toUpperCase()} ${String(c.code).trim()}`;
+          const slot=genSlot(code);
+          return{code,dept:d,name:c.name.trim(),credits:parseFloat(c.credit)||3,
+            prereqs:c.prereqs||'',desc:c.desc||'',faculty:DEPT_FAC[d]||'York',...slot};
+        });
+      }catch{return[];}
+    }));
+    res.forEach(cs=>ALL.push(...cs));
+    loaded+=batch.length;
+    dl.textContent=`${loaded}/${DEPTS.length} departments · ${ALL.length} courses`;
+  }
+
+  // Build dept chips
+  const cw=document.getElementById('deptChips');
+  cw.innerHTML=`<button class="chip on" onclick="setF('dept',this,'all')">All</button>`;
+  [...new Set(ALL.map(c=>c.dept))].sort().forEach(d=>{
+    const b=document.createElement('button');
+    b.className='chip';b.textContent=d.toUpperCase();b.title=d;
+    b.onclick=function(){setF('dept',this,d);};
+    cw.appendChild(b);
+  });
+
+  document.getElementById('loadState').style.display='none';
+  document.getElementById('searchBody').style.display='flex';
+  renderCourses();
+}
+
+// ── FILTERS ───────────────────────────────────────────────────────
+function setF(type,el,val){
+  const map={dept:'deptChips',fmt:'fmtChips',day:'dayChips'};
+  if(map[type]) document.querySelectorAll(`#${map[type]} .chip`).forEach(c=>c.classList.remove('on'));
+  el.classList.add('on'); AF[type]=val; renderCourses();
+}
+function toggleOpen(){AF.open=!AF.open;document.getElementById('openTog').classList.toggle('on',AF.open);renderCourses();}
+function setView(v){CV=v;document.getElementById('lvBtn').classList.toggle('on',v==='list');document.getElementById('gvBtn').classList.toggle('on',v==='grid');renderCourses();}
+
+// ── RENDER COURSES ────────────────────────────────────────────────
+function starsHTML(avg, count){
+  if(!count) return '';
+  const full=Math.round(avg);
+  const s='⭐'.repeat(full)+'☆'.repeat(5-full);
+  return `<div class="crating"><span class="stars">${s}</span><span class="rcount">${avg} (${count})</span></div>`;
+}
+
+function getSt(c){
+  if(ENR.has(c.code))return'enrolled';if(WL.has(c.code))return'waitlisted';
+  const p=c.enrolled/c.cap;if(p>=1)return'full';if(p>=.9)return'waitlist';return'open';
+}
+
+function renderCourses(){
+  if(!ALL.length)return;
+  const q=document.getElementById('qInput').value.trim().toLowerCase();
+  const term=document.getElementById('termF').value;
+  const lvl=document.getElementById('lvlF').value;
+  const maxC=parseInt(document.getElementById('crSlider').value);
+  const sort=document.getElementById('sortSel').value;
+
+  let list=ALL.filter(c=>{
+    if(AF.dept!=='all'&&c.dept!==AF.dept)return false;
+    if(AF.fmt!=='all'&&c.format!==AF.fmt)return false;
+    if(AF.day!=='all'&&!c.days.includes(AF.day))return false;
+    if(term!=='all'&&c.term!==term)return false;
+    if(c.credits>maxC)return false;
+    if(lvl!=='all'){const n=parseInt(String(c.code).split(' ')[1]||'0');const l=parseInt(lvl)*1000;if(n<l||n>=l+1000)return false;}
+    if(AF.open){const s=getSt(c);if(s==='full'&&!ENR.has(c.code)&&!WL.has(c.code))return false;}
+    if(q){
+      const cn=c.code.toLowerCase().replace(/\s/g,''), qn=q.replace(/\s/g,'');
+      if(!c.name.toLowerCase().includes(q)&&!c.code.toLowerCase().includes(q)&&!cn.includes(qn)&&!c.dept.includes(q))return false;
+    }
+    return true;
+  });
+
+  if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(sort==='enrol')list.sort((a,b)=>(b.enrolled/b.cap)-(a.enrolled/a.cap));
+  else if(sort==='rating')list.sort((a,b)=>(RATINGS.get(b.code)?.avg||0)-(RATINGS.get(a.code)?.avg||0));
+  else list.sort((a,b)=>a.code.localeCompare(b.code));
+
+  const g=document.getElementById('cGrid');
+  g.className=`cg ${CV}`;
+  document.getElementById('ccount').textContent=`${list.length} course${list.length!==1?'s':''}`;
+  if(!list.length){g.innerHTML=`<div class="no-res"><div class="no-res-ic">🔍</div>No courses found.<br/><span style="font-size:12px;color:var(--ink4)">Try "EECS 2030" or "Corporate Finance"</span></div>`;return;}
+  g.innerHTML=list.slice(0,200).map((c,i)=>cardHTML(c,i)).join('');
+}
+
+function esc(s){return(s||'').replace(/'/g,"\\'")}
+
+// Instructor names keyed by dept — adds human names to courses
+const INSTRUCTORS = {
+  actg:['Prof. R. Sinha','Dr. M. Alabi','Prof. T. Wong','Dr. C. Donovan'],
+  adms:['Prof. S. Mehta','Dr. L. Kowalski','Prof. A. Okoro'],
+  biol:['Dr. F. Nguyen','Prof. P. Larsson','Dr. K. Osei'],
+  chem:['Prof. D. Halvorsen','Dr. R. Iyer','Prof. N. Mbeki'],
+  econ:['Dr. J. Thornton','Prof. Y. Li','Dr. A. Fernandez','Prof. B. Okafor'],
+  eecs:['Dr. T. Kaminski','Prof. S. Stevenson','Dr. L. Zafar','Prof. M. Petrov','Dr. A. Danesh'],
+  fine:['Prof. R. Goldstein','Dr. S. Park','Prof. W. Osei','Dr. T. Mancini'],
+  geog:['Dr. A. Wheatley','Prof. C. Nkosi','Dr. L. Petersen'],
+  hist:['Prof. D. MacIntyre','Dr. Y. Patel','Prof. A. Serafini'],
+  ling:['Dr. E. Yamamoto','Prof. R. Diallo','Dr. S. Chakraborty'],
+  math:['Prof. A. Volkov','Dr. B. Fitzgerald','Prof. J. Gu','Dr. M. Osei'],
+  mgmt:['Prof. C. St-Pierre','Dr. R. Vasquez','Prof. N. Anand'],
+  phil:['Dr. T. Crawford','Prof. E. Osman','Dr. L. Dubois'],
+  psyc:['Dr. R. Hussain','Prof. T. Nakamura','Dr. A. Williams'],
+  sosc:['Prof. B. Oguike','Dr. S. Lefebvre','Prof. A. Tran'],
+  soci:['Dr. M. Goldberg','Prof. E. Ndiaye','Dr. T. Kowalczyk'],
+  pols:['Dr. F. Mercer','Prof. L. Osei','Dr. A. Birch'],
+  film:['Prof. K. Tanaka','Dr. S. Amara'],
+  kine:['Dr. J. Petersen','Prof. A. Olawale'],
+  nurs:['Prof. T. Mensah','Dr. C. Beaumont'],
+  musc:['Prof. D. Singh','Dr. A. Volkov'],
+};
+function getInstructor(dept){
+  const arr=INSTRUCTORS[dept?.toLowerCase()]||['Staff'];
+  return arr[hc(dept||'x')%arr.length];
+}
+
+const TUITION_PER_COURSE = 1015.00; // ~$1000/course
+
+function cardHTML(c,i){
+  const isE=ENR.has(c.code),isW=WL.has(c.code),st=getSt(c);
+  const pct=Math.min(c.enrolled/c.cap,1),sl=c.cap-c.enrolled;
+  const rtg=RATINGS.get(c.code);
+  const instructor=c.instructor||getInstructor(c.dept);
+  const price=(TUITION_PER_COURSE*(c.credits/3)).toLocaleString('en-CA',{minimumFractionDigits:0,maximumFractionDigits:0});
+  let cls='card';if(isE)cls+=' enr';else if(isW)cls+=' wl';
+  const badge=isE?`<span class="cstatus s-en">✓ Enrolled</span>`:isW?`<span class="cstatus s-wl">⏳ Wait #${WL_POS.get(c.code)||'?'}</span>`:
+    st==='full'?`<span class="cstatus s-fu">Full</span>`:st==='waitlist'?`<span class="cstatus s-wl">Near Full</span>`:`<span class="cstatus s-op">Open</span>`;
+  const fc=pct>=1?'ef-fu':pct>=.9?'ef-wl':'ef-op';
+  const aBtn=isE?`<button class="abtn ab-drop" onclick="drop('${esc(c.code)}');event.stopPropagation()">Drop</button>`:
+    isW?`<button class="abtn ab-drop" onclick="dropWl('${esc(c.code)}');event.stopPropagation()">Leave WL</button>`:
+    st==='full'?`<button class="abtn ab-full" disabled>Full</button>`:
+    st==='waitlist'?`<button class="abtn ab-wl" onclick="joinWl('${esc(c.code)}');event.stopPropagation()">Join Waitlist</button>`:
+    `<button class="abtn ab-enr" onclick="tryEnrol('${esc(c.code)}');event.stopPropagation()">Enrol</button>`;
+  const sp=sl<=0?'No seats':sl<=5?`⚡ ${sl} left`:`${c.enrolled}/${c.cap}`;
+
+  return `<div class="${cls}" style="animation-delay:${Math.min(i,30)*11}ms" onclick="openDM('${esc(c.code)}')">
+    <div class="card-bar"></div>
+    <div class="ctop"><span class="ccbadge">${c.code}</span>${badge}<span class="cprice">$${price}</span></div>
+    ${rtg?starsHTML(rtg.avg,rtg.count):''}
+    <div class="ctitle">${c.name}</div>
+    <div class="cinstructor">${instructor}</div>
+    <div class="cmeta"><span>📅 ${c.days.join('/')} · ${c.time}</span><span>🗓 ${c.term}</span></div>
+    <div class="ctags">
+      <span class="ctag">${c.credits}cr</span><span class="ctag">${c.format}</span>
+      <span class="ctag">${c.dept.toUpperCase()}</span><span class="ctag">${c.faculty}</span>
+    </div>
+    <div class="cfoot">
+      <div class="ebar-w">
+        <div class="etxt"><span>Enrolment</span><span style="${sl<=5&&sl>0?'color:var(--amb);font-weight:600':''}">${sp}</span></div>
+        <div class="ebar"><div class="efill ${fc}" style="width:${pct*100}%"></div></div>
+      </div>${aBtn}
+    </div>
+  </div>`;
+}
+
+// ── ENROLMENT ─────────────────────────────────────────────────────
+function checkConflict(course){
+  const out=[];
+  for(const[code,c]of ENR){
+    if(!course.days.some(d=>c.days.includes(d)))continue;
+    if(course.slot_start<c.slot_end&&course.slot_end>course.slot_start)out.push({code,name:c.name,time:c.time});
+  }
+  return out;
+}
+
+function checkPrereq(course){
+  if(!course.prereqs||course.prereqs.trim()==='')return false;
+  return course.prereqs.trim();
+}
+
+function tryEnrol(code,force=false,skipPrereq=false){
+  const course=ALL.find(c=>c.code===code);if(!course)return;
+  if(!skipPrereq){
+    const pr=checkPrereq(course);
+    if(pr&&!ENR.has(code)){
+      _pendingCode=code;
+      document.getElementById('pDlgMsg').textContent=`"${course.name}" has prerequisites listed:`;
+      document.getElementById('pDlgList').textContent=pr;
+      document.getElementById('pDlgForce').onclick=()=>{closeDialog('prereq');tryEnrol(code,force,true);};
+      document.getElementById('prereqDlg').style.display='flex';return;
+    }
+  }
+  if(!force){
+    const conflicts=checkConflict(course);
+    if(conflicts.length){
+      _pendingCode=code;
+      document.getElementById('cDlgMsg').textContent=`"${course.name}" (${course.days.join('/')} ${course.time}) conflicts with:`;
+      document.getElementById('cDlgList').innerHTML=conflicts.map(c=>`<div class="ci">• ${c.code} — ${c.name} (${c.time})</div>`).join('');
+      document.getElementById('cDlgForce').onclick=()=>{closeDialog('conflict');doEnrol(code,true);};
+      document.getElementById('conflictDlg').style.display='flex';return;
+    }
+  }
+  doEnrol(code,force);
+}
+
+async function doEnrol(code, force=false){
+  const course=ALL.find(c=>c.code===code);if(!course)return;
+  if(ENR.size>=7){toast('Max 7 courses per term','e');return;}
+  ENR.set(code,course);
+  await DB.upsertEnr(CU.student_number,course,'enrolled');
+  renderCourses();updatePanel();updateDegree();renderSched();
+  toast(`Enrolled in ${code}`,'s');
+}
+
+async function drop(code){
+  ENR.delete(code);
+  await DB.delEnr(CU.student_number,code);
+  renderCourses();updatePanel();updateDegree();renderSched();
+  toast(`Dropped ${code}`,'w');
+}
+
+async function joinWl(code){
+  const course=ALL.find(c=>c.code===code);if(!course)return;
+  const pos=await DB.joinWL(CU.student_number,code);
+  WL_POS.set(code,pos);
+  WL.set(code,course);
+  await DB.upsertEnr(CU.student_number,course,'waitlisted');
+  renderCourses();updatePanel();
+  toast(`Waitlist #${pos} for ${code}`,'w');
+}
+
+async function dropWl(code){
+  WL.delete(code);WL_POS.delete(code);
+  await DB.leaveWL(CU.student_number,code);
+  await DB.delEnr(CU.student_number,code);
+  renderCourses();updatePanel();
+  toast(`Removed from waitlist`,'i');
+}
+
+function doSubmit(){
+  if(!ENR.size&&!WL.size){toast('No courses selected','e');return;}
+  toast(`Enrolment saved — ${ENR.size} course(s) confirmed 🎓`,'s');
+}
+
+function closeDialog(type){
+  const map={conflict:'conflictDlg',prereq:'prereqDlg',rate:'rateDlg'};
+  document.getElementById(map[type]).style.display='none';
+  _pendingCode=null;
+}
+
+// ── PANEL ─────────────────────────────────────────────────────────
+function updatePanel(){
+  const eL=[...ENR.values()],wL=[...WL.values()];
+  const cr=eL.reduce((s,c)=>s+c.credits,0);
+  const tuition=eL.reduce((s,c)=>s+(TUITION_PER_COURSE*(c.credits/3)),0);
+  document.getElementById('cartBadge').textContent=ENR.size+WL.size;
+  document.getElementById('spSub').textContent=`${ENR.size} course${ENR.size!==1?'s':''} · ${cr} credits`;
+  const l=document.getElementById('spList'),s=document.getElementById('spSum');
+  if(!eL.length&&!wL.length){l.innerHTML='<div class="empty-sp">📚<br/>No courses added yet.</div>';s.style.display='none';return;}
+  s.style.display='block';
+  document.getElementById('sE').textContent=eL.length;
+  document.getElementById('sC').textContent=cr;
+  document.getElementById('sW').textContent=wL.length;
+  document.getElementById('sTuition').textContent='$'+tuition.toLocaleString('en-CA',{minimumFractionDigits:0});
+  l.innerHTML=eL.map(c=>`<div class="ei">
+    <div class="ei-code">${c.code}</div>
+    <div class="ei-name">${c.name}</div>
+    <div class="ei-meta">${c.days.join('/')} · ${c.time} · ${c.credits}cr · <span style="color:var(--grn);font-weight:600">$${(TUITION_PER_COURSE*(c.credits/3)).toLocaleString('en-CA',{minimumFractionDigits:0})}</span></div>
+    <button class="ei-drop" onclick="drop('${esc(c.code)}')">Drop</button>
+  </div>`).join('')+
+  (wL.length?'<div style="font-size:9.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.09em;padding:7px 0 3px">Waitlisted</div>'+
+    wL.map(c=>`<div class="ei ewl">
+      <div class="ei-code" style="color:var(--amb)">${c.code}</div>
+      <div class="ei-name">${c.name}</div>
+      ${WL_POS.has(c.code)?`<div class="ei-pos">Position #${WL_POS.get(c.code)} in queue</div>`:''}
+      <button class="ei-drop" onclick="dropWl('${esc(c.code)}')">Leave</button>
+    </div>`).join(''):'');
+}
+
+// ── DEGREE PROGRESS ───────────────────────────────────────────────
+function updateDegree(){
+  const cr=[...ENR.values()].reduce((s,c)=>s+c.credits,0);
+  const pct=Math.min(cr/120*100,100);
+  document.getElementById('degPct').textContent=Math.round(pct)+'%';
+  document.getElementById('degFill').style.width=pct+'%';
+  document.getElementById('degSub').textContent=`${cr} / 120 credits this session`;
+}
+
+// ── WEEKLY SCHEDULE ───────────────────────────────────────────────
+const SCHED_DAYS=['Mon','Tue','Wed','Thu','Fri'];
+const HOURS=[8,9,10,11,12,13,14,15,16,17,18,19];
+const COLORS=['#c8102e','#1447c0','#066b3f','#7c3aed','#b45309','#0e7490','#9d174d','#065f46','#4338ca'];
+
+function renderSched(){
+  const empty=document.getElementById('schedEmpty'),grid=document.getElementById('schedGrid');
+  if(!ENR.size){empty.style.display='flex';grid.style.display='none';return;}
+  empty.style.display='none';grid.style.display='block';
+  const cr=[...ENR.values()].reduce((s,c)=>s+c.credits,0);
+  document.getElementById('schedSummary').textContent=`${ENR.size} courses · ${cr} credits · ${[...ENR.values()].filter(c=>c.term==='Fall').length} Fall / ${[...ENR.values()].filter(c=>c.term==='Winter').length} Winter`;
+  const ROWH=40;
+  let html=`<div class="week-grid-wrap"><div class="wg-head">
+    <div class="wg-corner"></div>
+    ${SCHED_DAYS.map(d=>`<div class="wg-day">${d}</div>`).join('')}
+  </div><div class="wg-body">`;
+  HOURS.forEach(h=>{
+    const lbl=h<12?`${h}am`:h===12?'12pm':`${h-12}pm`;
+    html+=`<div class="wg-hr" style="height:${ROWH}px">${lbl}</div>`;
+    SCHED_DAYS.forEach(d=>html+=`<div class="wg-cell" data-d="${d}" data-h="${h}" style="height:${ROWH}px"></div>`);
+  });
+  html+='</div></div>';
+  document.getElementById('weekGrid').innerHTML=html;
+
+  const wrap=document.getElementById('weekGrid');
+  const enrArr=[...ENR.values()];
+  enrArr.forEach((course,ci)=>{
+    const color=COLORS[ci%COLORS.length];
+    course.days.forEach(day=>{
+      const col=SCHED_DAYS.indexOf(day);if(col<0)return;
+      const sh=course.slot_start/60,eh=course.slot_end/60,mh=HOURS[0];
+      if(eh<=mh||sh>=HOURS[HOURS.length-1]+1)return;
+      const flH=Math.floor(sh);
+      const cell=wrap.querySelector(`[data-d="${day}"][data-h="${flH}"]`);
+      if(!cell)return;
+      const topOff=(sh-flH)*ROWH;
+      const height=(eh-sh)*ROWH-2;
+      const ev=document.createElement('div');
+      ev.className='sched-block';
+      ev.style.cssText=`background:${color};top:${topOff}px;height:${height}px;`;
+      ev.innerHTML=`<div class="sb-code">${course.code}</div><div class="sb-name">${course.name}</div><div class="sb-time">${course.time}</div>`;
+      ev.onclick=()=>openDM(course.code);
+      cell.style.overflow='visible';
+      cell.appendChild(ev);
+    });
+  });
+}
+
+// ── ICS CALENDAR EXPORT ───────────────────────────────────────────
+function exportICS(){
+  if(!ENR.size){toast('No enrolled courses to export','e');return;}
+  const pad=n=>String(n).padStart(2,'0');
+  const fmtDt=(h,m,dayOffset=0)=>{
+    // Use a Monday in Fall 2025 as reference (Sep 1 2025)
+    const base=new Date(2025,8,1); // Sep 1 2025
+    base.setDate(base.getDate()+dayOffset);
+    return`${base.getFullYear()}${pad(base.getMonth()+1)}${pad(base.getDate())}T${pad(h)}${pad(m)}00`;
+  };
+  const dayToOffset={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4};
+  let ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//York REM//EN\r\nCALSCALE:GREGORIAN\r\n`;
+  [...ENR.values()].forEach(c=>{
+    c.days.forEach(day=>{
+      const off=dayToOffset[day]??0;
+      const sh=Math.floor(c.slot_start/60),sm=c.slot_start%60;
+      const eh=Math.floor(c.slot_end/60),  em=c.slot_end%60;
+      const dtstart=fmtDt(sh,sm,off), dtend=fmtDt(eh,em,off);
+      const rrule=`RRULE:FREQ=WEEKLY;BYDAY=${day.slice(0,2).toUpperCase()};COUNT=13`;
+      ics+=`BEGIN:VEVENT\r\nUID:${c.code.replace(/\s/g,'-')}-${day}@york-rem\r\nDTSTART:${dtstart}\r\nDTEND:${dtend}\r\n${rrule}\r\nSUMMARY:${c.code} — ${c.name}\r\nDESCRIPTION:${c.dept.toUpperCase()} · ${c.credits}cr · ${c.term}\r\nEND:VEVENT\r\n`;
+    });
+  });
+  ics+='END:VCALENDAR';
+  const blob=new Blob([ics],{type:'text/calendar'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='york-schedule.ics';a.click();
+  toast('Schedule exported as .ics 📅','s');
+}
+
+// ── RATINGS ───────────────────────────────────────────────────────
+function openRateModal(code){
+  if(!SB_ON){toast('Ratings require Supabase connection','w');return;}
+  const c=ALL.find(x=>x.code===code)||ENR.get(code);if(!c)return;
+  _ratingCode=code;_ratingVal=0;
+  document.getElementById('rateTitle').textContent='Rate this course';
+  document.getElementById('rateSub').textContent=`${code} — ${c.name}`;
+  document.getElementById('rateComment').value='';
+  setStar(0);
+  document.getElementById('rateDlg').style.display='flex';
+}
+function setStar(n){
+  _ratingVal=n;
+  document.querySelectorAll('.star-btn').forEach((b,i)=>b.classList.toggle('lit',i<n));
+}
+async function submitRating(){
+  if(!_ratingVal){toast('Please select a star rating','e');return;}
+  const comment=document.getElementById('rateComment').value.trim();
+  await DB.upsertRating(CU.student_number,_ratingCode,_ratingVal,comment);
+  // Refresh ratings
+  const rdata=await DB.getRatings();
+  RATINGS=new Map(rdata.map(r=>[r.course_code,{avg:parseFloat(r.avg_rating),count:parseInt(r.rating_count)}]));
+  closeDialog('rate');
+  renderCourses();
+  toast(`Rating submitted for ${_ratingCode} ⭐`,'s');
+}
+function closeRateIfBg(e){if(e.target===document.getElementById('rateDlg'))closeDialog('rate');}
+
+// ── DETAIL MODAL ──────────────────────────────────────────────────
+async function openDM(code){
+  const c=ALL.find(x=>x.code===code)||ENR.get(code)||WL.get(code);if(!c)return;
+  const isE=ENR.has(code),isW=WL.has(code),st=getSt(c);
+  const pct=Math.min((c.enrolled||50)/(c.cap||100),1);
+  const rtg=RATINGS.get(code);
+
+  document.getElementById('dmCode').textContent=`${c.code} · ${(c.dept||'').toUpperCase()} · ${c.faculty||''}`;
+  document.getElementById('dmTitle').textContent=c.name;
+
+  const enrBtn=isE?`<button style="background:rgba(200,16,46,.1);color:var(--red);border:1.5px solid rgba(200,16,46,.2);border-radius:7px;padding:10px;font-weight:700;font-size:13px;cursor:pointer;width:100%;margin-top:12px;font-family:'Epilogue',sans-serif" onclick="drop('${esc(code)}');closeDM()">Drop This Course</button>`:
+    isW?`<button style="background:rgba(154,84,0,.1);color:var(--amb);border:1.5px solid rgba(154,84,0,.2);border-radius:7px;padding:10px;font-weight:700;font-size:13px;cursor:pointer;width:100%;margin-top:12px;font-family:'Epilogue',sans-serif" onclick="dropWl('${esc(code)}');closeDM()">Leave Waitlist</button>`:
+    st==='full'?`<button disabled style="background:var(--surf2);color:var(--ink3);border:none;border-radius:7px;padding:10px;font-size:13px;width:100%;margin-top:12px">Course Full</button>`:
+    st==='waitlist'?`<button style="background:rgba(154,84,0,.1);color:var(--amb);border:1.5px solid rgba(154,84,0,.2);border-radius:7px;padding:10px;font-weight:700;font-size:13px;cursor:pointer;width:100%;margin-top:12px;font-family:'Epilogue',sans-serif" onclick="joinWl('${esc(code)}');closeDM()">Join Waitlist</button>`:
+    `<button style="background:var(--red);color:#fff;border:none;border-radius:7px;padding:11px;font-weight:700;font-size:13.5px;cursor:pointer;width:100%;margin-top:12px;font-family:'Epilogue',sans-serif;letter-spacing:.03em;text-transform:uppercase" onclick="tryEnrol('${esc(code)}');closeDM()">Enrol in This Course →</button>`;
+
+  // Fetch reviews
+  const reviews=await DB.getRatingsByCode(code);
+
+  document.getElementById('dmBody').innerHTML=`
+    ${c.desc?`<div class="dm-desc">${c.desc}</div>`:''}
+    ${c.prereqs?`<div class="prereq-box">📋 <b>Prerequisites:</b> ${c.prereqs}</div>`:''}
+    <div class="dm-sec">Details</div>
+    <div class="dg">
+      <div class="di"><div class="dl">Credits</div><div class="dv">${c.credits} hrs</div></div>
+      <div class="di"><div class="dl">Term</div><div class="dv">${c.term}</div></div>
+      <div class="di"><div class="dl">Format</div><div class="dv">${c.format||'—'}</div></div>
+      <div class="di"><div class="dl">Schedule</div><div class="dv">${(c.days||[]).join(', ')} · ${c.time||'—'}</div></div>
+      <div class="di"><div class="dl">Dept.</div><div class="dv">${(c.dept||'').toUpperCase()}</div></div>
+      <div class="di"><div class="dl">Faculty</div><div class="dv">${c.faculty||'—'}</div></div>
+    </div>
+    <div class="dm-sec">Enrolment</div>
+    <div class="ebar" style="height:6px;border-radius:3px;background:var(--surf2)">
+      <div class="efill ${pct>=1?'ef-fu':pct>=.9?'ef-wl':'ef-op'}" style="width:${pct*100}%;height:100%;border-radius:3px"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3);margin-top:4px">
+      <span>${c.enrolled||'?'} enrolled of ${c.cap||100}</span><span>${(c.cap||100)-(c.enrolled||50)} seats available</span>
+    </div>
+    ${enrBtn}
+    <div class="dm-sec" style="margin-top:20px">Community Ratings ${rtg?`· ${rtg.avg}⭐ from ${rtg.count} student${rtg.count!==1?'s':''}`:''}</div>
+    <button style="background:transparent;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:7px 12px;font-size:12.5px;color:var(--ink2);cursor:pointer;font-family:'Epilogue',sans-serif;font-weight:500;transition:all .13s;width:100%;text-align:center" onclick="openRateModal('${esc(code)}')">⭐ Rate This Course</button>
+    ${reviews.length?`<div class="reviews-wrap">${reviews.map(r=>`<div class="review-item">
+      <div class="ri-top"><span class="ri-stars">${'⭐'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span><span class="ri-date">${new Date(r.rated_at).toLocaleDateString()}</span></div>
+      ${r.comment?`<div class="ri-comment">${r.comment}</div>`:''}
+    </div>`).join('')}</div>`:'<div style="font-size:12px;color:var(--ink4);padding:10px 0 0">No reviews yet. Be the first!</div>'}
+  `;
+  document.getElementById('dmOv').style.display='flex';
+}
+function closeDM(){document.getElementById('dmOv').style.display='none';}
+function closeDMBg(e){if(e.target===document.getElementById('dmOv'))closeDM();}
+
+// ── VIEWS ─────────────────────────────────────────────────────────
+function toggleGrp(id){
+  const g=document.getElementById(id);
+  g.classList.toggle('open');
+}
+
+const ALL_VIEWS = ['search','sched','exams','degree','finance','budget','scholar','jobs','research'];
+function showView(v){
+  ALL_VIEWS.forEach(id=>{
+    const el=document.getElementById(id+'View');
+    if(el){el.style.display='none';}
+    const vt=document.getElementById('vt'+id.charAt(0).toUpperCase()+id.slice(1));
+    if(vt)vt.classList.remove('on');
+    const ni=document.getElementById('ni'+id.charAt(0).toUpperCase()+id.slice(1));
+    if(ni)ni.classList.remove('on');
+  });
+
+  const viewEl=document.getElementById(v+'View');
+  if(viewEl)viewEl.style.display='flex';
+
+  const vtEl=document.getElementById('vt'+v.charAt(0).toUpperCase()+v.slice(1));
+  if(vtEl)vtEl.classList.add('on');
+  const niEl=document.getElementById('ni'+v.charAt(0).toUpperCase()+v.slice(1));
+  if(niEl)niEl.classList.add('on');
+
+  if(v==='search'){document.getElementById('niSearch').classList.add('on');}
+  else if(v==='sched'){document.getElementById('niSched').classList.add('on');renderSched();}
+  else if(v==='exams'){document.getElementById('niExams').classList.add('on');renderExams();}
+  else if(v==='degree'){document.getElementById('niDegree').classList.add('on');renderDegree();}
+  else if(v==='finance'){document.getElementById('niFinance').classList.add('on');renderFinance();}
+  else if(v==='budget'){document.getElementById('niBudget').classList.add('on');renderBudget();}
+  else if(v==='scholar'){document.getElementById('niScholar').classList.add('on');renderScholar();}
+  else if(v==='jobs'){document.getElementById('niJobs').classList.add('on');renderJobs();}
+  else if(v==='research'){document.getElementById('niResearch').classList.add('on');renderResearch();}
+}
+
+// ── EXAM SCHEDULE ─────────────────────────────────────────────────
+// Generated deterministically from enrolled courses
+function getExamSlots(course) {
+  const h = hc(course.code);
+  const isFall = course.term === 'Fall';
+  // Fall exams: Dec 5–19, Winter exams: Apr 10–25
+  const base = isFall ? new Date(2025,11,5) : new Date(2026,3,10);
+  const dayOff = h % 14;
+  const d = new Date(base); d.setDate(d.getDate() + dayOff);
+  const hours = [9,10,13,14,15,19][h%6];
+  const duration = course.credits >= 6 ? 3 : 2; // hours
+  return { date: d, startH: hours, endH: hours+duration,
+    room: ['ACE 006','CLH C','CLH J','STONG 104','VARI HALL','ROSS N638','OSGOODE 1003','LASSONDE 3058','TAIT MCKENZIE','PETRIE 310'][(h>>2)%10],
+    type: course.credits >= 6 ? 'Final' : (h%3===0 ? 'Midterm' : 'Final')
+  };
+}
+
+function renderExams() {
+  const el = document.getElementById('examContent');
+  const enrolled = [...ENR.values()];
+  if (!enrolled.length) {
+    el.innerHTML = `<div class="no-exams"><div style="font-size:44px">⏰</div><div style="font-size:15px;font-weight:600;margin-top:12px;color:var(--ink2)">No exams scheduled</div><div style="font-size:13px;color:var(--ink3);margin-top:6px">Enrol in courses to see your exam schedule</div><button class="btn btn-p" style="margin-top:16px" onclick="showView('search')">Browse Courses</button></div>`;
+    return;
+  }
+  const exams = enrolled.map(c=>({course:c,...getExamSlots(c)}))
+    .sort((a,b)=>a.date-b.date);
+
+  const months = {};
+  exams.forEach(e=>{
+    const mk = e.date.toLocaleString('default',{month:'long',year:'numeric'});
+    if(!months[mk]) months[mk]=[];
+    months[mk].push(e);
+  });
+
+  const t2=(h)=>{const ap=h>=12?'PM':'AM';const h12=h>12?h-12:h;return`${h12}:00 ${ap}`;};
+  let html = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px">
+    <div class="info-card"><div class="info-card-label">Total Exams</div><div class="info-card-value">${exams.length}</div><div class="info-card-sub">Across ${enrolled.length} courses</div></div>
+    <div class="info-card"><div class="info-card-label">Finals</div><div class="info-card-value">${exams.filter(e=>e.type==='Final').length}</div><div class="info-card-sub">Scheduled</div></div>
+    <div class="info-card"><div class="info-card-label">Midterms</div><div class="info-card-value">${exams.filter(e=>e.type==='Midterm').length}</div><div class="info-card-sub">During term</div></div>
+  </div>`;
+
+  Object.entries(months).forEach(([month, list])=>{
+    html += `<div class="section-hdr">${month}</div><div class="exam-list">`;
+    list.forEach(e=>{
+      const dd = e.date.getDate();
+      const dm = e.date.toLocaleString('default',{month:'short'});
+      const bCls = e.type==='Final'?'exam-final':e.type==='Midterm'?'exam-mid':'exam-quiz';
+      html += `<div class="exam-item">
+        <div class="exam-date"><div class="exam-date-d">${dd}</div><div class="exam-date-m">${dm}</div></div>
+        <div class="exam-divider"></div>
+        <div class="exam-info">
+          <div class="exam-code">${e.course.code}</div>
+          <div class="exam-name">${e.course.name}</div>
+          <div class="exam-meta">📍 ${e.room} &nbsp;·&nbsp; 🕐 ${t2(e.startH)} – ${t2(e.endH)} &nbsp;·&nbsp; ${e.endH-e.startH} hours</div>
+        </div>
+        <span class="exam-badge ${bCls}">${e.type}</span>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  el.innerHTML = html;
+}
+
+function exportExamsICS(){
+  if(!ENR.size){toast('No enrolled courses to export','e');return;}
+  const pad=n=>String(n).padStart(2,'0');
+  let ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//York REM//Exams//EN\r\nCALSCALE:GREGORIAN\r\n`;
+  [...ENR.values()].forEach(c=>{
+    const ex=getExamSlots(c);
+    const d=ex.date;
+    const dtstart=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(ex.startH)}0000`;
+    const dtend  =`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(ex.endH)}0000`;
+    ics+=`BEGIN:VEVENT\r\nUID:exam-${c.code.replace(/\s/g,'-')}@york-rem\r\nDTSTART:${dtstart}\r\nDTEND:${dtend}\r\nSUMMARY:${ex.type}: ${c.code} — ${c.name}\r\nLOCATION:${ex.room}\r\nDESCRIPTION:${ex.type} exam · ${c.credits} credits · ${c.dept.toUpperCase()}\r\nEND:VEVENT\r\n`;
+  });
+  ics+='END:VCALENDAR';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='york-exams.ics';a.click();
+  toast('Exam schedule exported 📅','s');
+}
+
+// ── DEGREE AUDIT ──────────────────────────────────────────────────
+const DEGREE_REQS = [
+  { group:'Core Requirements', required:30, courses:[
+    {code:'SOSC 1000',name:'Critical Thinking in Social Science',credits:6},
+    {code:'HUMA 1780',name:'Texts and Ideas: Crossing Cultures',credits:6},
+    {code:'NATS 1670',name:'Humans and Other Animals',credits:6},
+    {code:'MODR 1760',name:'The Art of Reasoning',credits:6},
+    {code:'MATH 1013',name:'Applied Calculus I',credits:3},
+    {code:'EECS 1011',name:'Computational Thinking',credits:3},
+  ]},
+  { group:'Major Requirements', required:36, courses:[
+    {code:'EECS 2011',name:'Fundamentals of Data Structures',credits:3},
+    {code:'EECS 2030',name:'Advanced Object-Oriented Programming',credits:3},
+    {code:'EECS 3214',name:'Computer Network Protocols',credits:3},
+    {code:'EECS 3221',name:'Operating System Fundamentals',credits:3},
+    {code:'EECS 4413',name:'Building E-Commerce Systems',credits:3},
+    {code:'MATH 2560',name:'Elementary Statistics I',credits:3},
+    {code:'MATH 2930',name:'Linear Algebra with Applications',credits:3},
+    {code:'EECS 3342',name:'System Specification & Refinement',credits:3},
+    {code:'EECS 4101',name:'Advanced Data Structures',credits:3},
+    {code:'EECS 4302',name:'Compilers & Interpreters',credits:3},
+    {code:'EECS 4314',name:'Advanced Software Engineering',credits:3},
+    {code:'EECS 4404',name:'Introduction to Machine Learning',credits:3},
+  ]},
+  { group:'Electives', required:24, courses:[
+    {code:'EECS 4415',name:'Big Data Systems',credits:3},
+    {code:'EECS 4414',name:'Information Retrieval',credits:3},
+    {code:'PSYC 1010',name:'Introduction to Psychology',credits:6},
+    {code:'ECON 1000',name:'Introduction to Economics',credits:6},
+    {code:'PHIL 1100',name:'Reason and Truth',credits:3},
+    {code:'HIST 1080',name:'The Modern World',credits:6},
+  ]},
+  { group:'Free Electives', required:30, courses:[
+    {code:'FINE 3100',name:'Corporate Finance',credits:3},
+    {code:'MKTG 2030',name:'Marketing Management',credits:3},
+    {code:'MGMT 1000',name:'Business & Society',credits:3},
+    {code:'FILM 1701',name:'Film Form & Culture',credits:3},
+    {code:'KINE 1000',name:'Foundations of Kinesiology',credits:3},
+    {code:'MUSC 1000',name:'The Language of Music',credits:3},
+    {code:'GEOG 1400',name:'Physical Geography',credits:6},
+    {code:'HLST 1010',name:'Introduction to Health Studies',credits:6},
+  ]},
+];
+
+const COMPLETED_COURSES = [
+  {code:'SOSC 1000',credits:6},{code:'HUMA 1780',credits:6},{code:'MATH 1013',credits:3},
+  {code:'EECS 1011',credits:3},{code:'EECS 2011',credits:3},{code:'EECS 2030',credits:3},
+  {code:'MATH 2560',credits:3},{code:'PSYC 1010',credits:6},{code:'ECON 1000',credits:6},
+  {code:'MGMT 1000',credits:3},{code:'FILM 1701',credits:3},
+];
+
+function renderDegree() {
+  const enrCodes = new Set([...ENR.keys(),...COMPLETED_COURSES.map(c=>c.code)]);
+  const compCodes = new Set(COMPLETED_COURSES.map(c=>c.code));
+  const enrCredits = COMPLETED_COURSES.reduce((s,c)=>s+c.credits,0) + [...ENR.values()].reduce((s,c)=>s+c.credits,0);
+  const totalReq = DEGREE_REQS.reduce((s,g)=>s+g.required,0);
+  const pct = Math.round(Math.min(enrCredits/totalReq*100,100));
+
+  document.getElementById('degreeProgram').textContent = 'Computer Science — Lassonde School';
+  document.getElementById('degreeReadiness').textContent = pct>=80?'🎓 On Track to Graduate':'📋 In Progress';
+
+  let html = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">
+    <div class="info-card"><div class="info-card-label">Credits Earned</div><div class="info-card-value">${COMPLETED_COURSES.reduce((s,c)=>s+c.credits,0)}</div><div class="info-card-sub">Completed</div></div>
+    <div class="info-card"><div class="info-card-label">In Progress</div><div class="info-card-value">${[...ENR.values()].reduce((s,c)=>s+c.credits,0)}</div><div class="info-card-sub">Current term</div></div>
+    <div class="info-card"><div class="info-card-label">Required Total</div><div class="info-card-value">${totalReq}</div><div class="info-card-sub">For graduation</div></div>
+    <div class="info-card"><div class="info-card-label">Completion</div><div class="info-card-value">${pct}%</div><div class="info-card-sub">${totalReq-enrCredits} credits remaining</div></div>
+  </div>
+  <!-- Overall bar -->
+  <div style="background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:18px 22px;margin-bottom:24px">
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);margin-bottom:8px;font-weight:600">
+      <span>Overall Degree Progress</span><span>${enrCredits} / ${totalReq} credits</span>
+    </div>
+    <div style="height:10px;background:var(--surf2);border-radius:20px;overflow:hidden">
+      <div style="width:${Math.round(COMPLETED_COURSES.reduce((s,c)=>s+c.credits,0)/totalReq*100)}%;height:100%;background:var(--grn);border-radius:20px;float:left;transition:width .4s"></div>
+      <div style="width:${Math.round([...ENR.values()].reduce((s,c)=>s+c.credits,0)/totalReq*100)}%;height:100%;background:rgba(20,71,192,.4);border-radius:20px;float:left;transition:width .4s"></div>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--ink3)">
+      <span><span style="display:inline-block;width:10px;height:10px;background:var(--grn);border-radius:2px;margin-right:4px"></span>Completed</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:rgba(20,71,192,.4);border-radius:2px;margin-right:4px"></span>In Progress</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:var(--surf2);border-radius:2px;margin-right:4px;border:1px solid var(--bdr2)"></span>Remaining</span>
+    </div>
+  </div>`;
+
+  DEGREE_REQS.forEach((group, gi)=>{
+    const groupEnr = group.courses.filter(c=>compCodes.has(c.code)||ENR.has(c.code));
+    const earnedCr = groupEnr.reduce((s,c)=>s+(compCodes.has(c.code)?c.credits:c.credits*0.5),0);
+    const pctG = Math.min(earnedCr/group.required,1);
+    const fillCls = pctG>=1?'done':pctG>0?'part':'none';
+    html += `<div class="req-group">
+      <div class="req-group-hdr" onclick="toggleReqGroup(${gi})">
+        <span style="font-size:16px">${['📚','🔬','📝','🎯'][gi]}</span>
+        <span class="req-group-title">${group.group}</span>
+        <span class="req-group-prog">${Math.round(earnedCr)}/${group.required} cr</span>
+        <div class="req-prog-bar"><div class="req-prog-fill ${fillCls}" style="width:${pctG*100}%"></div></div>
+        <span style="font-size:12px;color:var(--ink3);transition:transform .2s" id="rgArrow${gi}">▼</span>
+      </div>
+      <div class="req-courses" id="reqCourses${gi}">`;
+    group.courses.forEach(c=>{
+      const done = compCodes.has(c.code);
+      const inProg = ENR.has(c.code);
+      const checkCls = done?'rc-done':inProg?'rc-done':'rc-pend';
+      const checkIco = done?'✓':inProg?'↗':'○';
+      const nameColor = done?'var(--grn)':inProg?'var(--blue)':'var(--ink3)';
+      html += `<div class="req-course-row">
+        <div class="req-check ${checkCls}">${checkIco}</div>
+        <span class="rc-code">${c.code}</span>
+        <span class="rc-name" style="color:${nameColor}">${c.name}</span>
+        <span class="rc-cr">${c.credits}cr</span>
+        ${!done&&!inProg?`<button onclick="showView('search');document.getElementById('qInput').value='${c.code}';renderCourses()" style="font-size:10.5px;padding:2px 7px;border:1px solid var(--bdr);border-radius:4px;cursor:pointer;background:transparent;color:var(--red);font-family:'Epilogue',sans-serif;font-weight:600">Add</button>`:''}
+      </div>`;
+    });
+    html += `</div></div>`;
+  });
+
+  document.getElementById('degreeContent').innerHTML = html;
+}
+
+function toggleReqGroup(i){
+  const el=document.getElementById('reqCourses'+i);
+  const arr=document.getElementById('rgArrow'+i);
+  const open=el.classList.toggle('open');
+  arr.style.transform=open?'rotate(180deg)':'rotate(0deg)';
+}
+
+// ── FINANCES ──────────────────────────────────────────────────────
+function renderFinance(){
+  const enrolled = [...ENR.values()];
+  const totalTuition = enrolled.reduce((s,c)=>s+(TUITION_PER_COURSE*(c.credits/3)),0);
+  const fees = 1247.80;
+  const total = totalTuition + fees;
+  const paid = 2000;
+  const owing = Math.max(total-paid,0);
+
+  const html = `
+  <div class="finance-summary">
+    <div class="fin-card ${owing>0?'alert':'ok'}"><div class="fin-label">Balance Owing</div><div class="fin-amount" style="color:${owing>0?'var(--red)':'var(--grn)'}">$${owing.toLocaleString('en-CA',{minimumFractionDigits:2})}</div><div class="fin-sub">${owing>0?'⚠ Payment due Apr 30, 2026':'✓ Account in good standing'}</div></div>
+    <div class="fin-card"><div class="fin-label">Tuition (${enrolled.length} courses)</div><div class="fin-amount">$${totalTuition.toLocaleString('en-CA',{minimumFractionDigits:2})}</div><div class="fin-sub">~$1,015 per 3-credit course</div></div>
+    <div class="fin-card"><div class="fin-label">Fees &amp; Levies</div><div class="fin-amount">$${fees.toLocaleString('en-CA',{minimumFractionDigits:2})}</div><div class="fin-sub">YFS, Health, Athletics</div></div>
+    <div class="fin-card"><div class="fin-label">Paid to Date</div><div class="fin-amount" style="color:var(--grn)">$${paid.toLocaleString('en-CA',{minimumFractionDigits:2})}</div><div class="fin-sub">OSAP + payments</div></div>
+  </div>
+
+  <div class="section-hdr">Fee Breakdown — 2025–26</div>
+  <table class="fin-table">
+    <thead><tr><th>Course / Fee</th><th>Instructor</th><th>Amount</th><th>Status</th></tr></thead>
+    <tbody>
+      ${enrolled.map(c=>{const price=(TUITION_PER_COURSE*(c.credits/3));const instr=c.instructor||getInstructor(c.dept);return`<tr><td><b>${c.code}</b> — ${c.name} (${c.credits}cr)</td><td style="font-size:11.5px;color:var(--ink3)">${instr}</td><td>$${price.toLocaleString('en-CA',{minimumFractionDigits:2})}</td><td><span class="owing">Owing</span></td></tr>`}).join('')}
+      <tr><td colspan="2">York Federation of Students Levy</td><td>$248.40</td><td><span class="paid">Paid</span></td></tr>
+      <tr><td colspan="2">Student Centre Fee</td><td>$126.30</td><td><span class="paid">Paid</span></td></tr>
+      <tr><td colspan="2">Athletics &amp; Recreation</td><td>$318.90</td><td><span class="paid">Paid</span></td></tr>
+      <tr><td colspan="2">Student Health &amp; Dental</td><td>$398.20</td><td><span class="paid">Paid</span></td></tr>
+      <tr><td colspan="2">Library Resource Fee</td><td>$156.00</td><td><span class="paid">Paid</span></td></tr>
+      <tr class="total-row"><td colspan="2"><b>Total Charges</b></td><td><b>$${total.toLocaleString('en-CA',{minimumFractionDigits:2})}</b></td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-hdr">Payment Deadlines</div>
+  <div class="deadline-list">
+    <div class="deadline-row urgent"><span class="dl-date">Nov 15, 2025</span><span class="dl-label">Fall 2025 tuition — full payment or financial plan required</span><span class="dl-amount">$${(totalTuition/2).toLocaleString('en-CA',{minimumFractionDigits:2})}</span></div>
+    <div class="deadline-row"><span class="dl-date">Dec 31, 2025</span><span class="dl-label">OSAP disbursement applied to account</span><span class="dl-amount dl-paid">–$2,000.00</span></div>
+    <div class="deadline-row urgent"><span class="dl-date">Mar 15, 2026</span><span class="dl-label">Winter 2026 tuition — full payment required</span><span class="dl-amount">$${(totalTuition/2).toLocaleString('en-CA',{minimumFractionDigits:2})}</span></div>
+    <div class="deadline-row"><span class="dl-date">Apr 30, 2026</span><span class="dl-label">Final payment deadline — late fees apply after this date</span><span class="dl-amount">$${owing.toLocaleString('en-CA',{minimumFractionDigits:2})}</span></div>
+  </div>
+
+  <div style="margin-top:20px;padding:14px 18px;background:rgba(20,71,192,.05);border:1.5px solid rgba(20,71,192,.15);border-radius:var(--r);font-size:13px;color:var(--ink2);line-height:1.65">
+    💡 <b>Financial Aid:</b> York offers emergency bursaries, OSAP, and work-study programs. Contact <b>Student Financial Services</b> at <b>sfs@yorku.ca</b> or visit the Bennett Centre.
+  </div>`;
+
+  document.getElementById('financeContent').innerHTML = html;
+}
+
+// ── BUDGET DASHBOARD ──────────────────────────────────────────────
+function renderBudget(){
+  const enrolled=[...ENR.values()];
+  const tuition=enrolled.reduce((s,c)=>s+(TUITION_PER_COURSE*(c.credits/3)),0);
+  const osap=5500,bursary=800,scholarship=1000;
+  const totalAid=osap+bursary+scholarship;
+  const housing=650*8,food=300*8,transport=120*8,books=120*enrolled.length,misc=400;
+  const totalExp=tuition+housing+food+transport+books+misc;
+  const balance=totalAid-tuition;
+  const cats=[
+    {label:'Tuition',amount:tuition,cls:'tuition',icon:'🎓'},
+    {label:'Housing (8 mo.)',amount:housing,cls:'housing',icon:'🏠'},
+    {label:'Food',amount:food,cls:'food',icon:'🍱'},
+    {label:'Transport',amount:transport,cls:'transport',icon:'🚌'},
+    {label:'Books & Supplies',amount:books,cls:'books',icon:'📚'},
+    {label:'Miscellaneous',amount:misc,cls:'misc',icon:'🧾'},
+  ];
+  const maxAmt=Math.max(...cats.map(c=>c.amount));
+
+  document.getElementById('budgetContent').innerHTML=`
+  <div class="budget-grid">
+    <div class="bcard"><div class="bcard-icon">🎓</div><div class="bcard-label">Tuition Estimate</div><div class="bcard-value">$${tuition.toLocaleString('en-CA',{minimumFractionDigits:0})}</div><div class="bcard-sub">${enrolled.length} course${enrolled.length!==1?'s':''} enrolled</div></div>
+    <div class="bcard"><div class="bcard-icon">💸</div><div class="bcard-label">Total Annual Budget</div><div class="bcard-value">$${totalExp.toLocaleString('en-CA',{minimumFractionDigits:0})}</div><div class="bcard-sub">All estimated expenses</div></div>
+    <div class="bcard"><div class="bcard-icon">🏦</div><div class="bcard-label">Financial Aid</div><div class="bcard-value" style="color:var(--grn)">$${totalAid.toLocaleString('en-CA',{minimumFractionDigits:0})}</div><div class="bcard-sub">OSAP + grants + scholarships</div></div>
+    <div class="bcard" style="border-color:${balance>=0?'rgba(6,107,63,.25)':'rgba(200,16,46,.25)'}"><div class="bcard-icon">${balance>=0?'✅':'⚠️'}</div><div class="bcard-label">Net Balance (Aid vs Tuition)</div><div class="bcard-value" style="color:${balance>=0?'var(--grn)':'var(--red)'}">${balance>=0?'+':''}$${Math.abs(balance).toLocaleString('en-CA',{minimumFractionDigits:0})}</div><div class="bcard-sub">${balance>=0?'Aid covers tuition':'Out-of-pocket gap'}</div></div>
+  </div>
+
+  <div class="section-hdr">Expense Breakdown</div>
+  <table class="budget-cat-table" style="background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);overflow:hidden;margin-bottom:24px">
+    <thead><tr><th>Category</th><th>Annual Est.</th><th style="width:180px">Share</th></tr></thead>
+    <tbody>
+      ${cats.map(ct=>`<tr>
+        <td><span style="margin-right:7px">${ct.icon}</span>${ct.label}</td>
+        <td style="font-weight:600">$${ct.amount.toLocaleString('en-CA',{minimumFractionDigits:0})}</td>
+        <td class="budget-bar-cell"><div class="bbar-wrap"><div class="bbar-fill ${ct.cls}" style="width:${Math.round(ct.amount/maxAmt*100)}%"></div></div></td>
+      </tr>`).join('')}
+      <tr style="background:var(--surf2)"><td><b>Total</b></td><td style="font-weight:700">$${totalExp.toLocaleString('en-CA',{minimumFractionDigits:0})}</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-hdr">Financial Aid &amp; Funding</div>
+  <div class="aid-list">
+    <div class="aid-row"><div class="aid-icon">🏛</div><div><div class="aid-name">OSAP — Ontario Student Assistance Program</div><div class="aid-desc">Provincial + Federal combined grant/loan</div></div><div class="aid-amount">$${osap.toLocaleString('en-CA',{minimumFractionDigits:0})}</div><span class="aid-status aid-active">Active</span></div>
+    <div class="aid-row"><div class="aid-icon">🎓</div><div><div class="aid-name">York Entrance Scholarship</div><div class="aid-desc">Merit-based, awarded at admission</div></div><div class="aid-amount">$${scholarship.toLocaleString('en-CA',{minimumFractionDigits:0})}</div><span class="aid-status aid-active">Active</span></div>
+    <div class="aid-row"><div class="aid-icon">🤲</div><div><div class="aid-name">York Emergency Bursary</div><div class="aid-desc">Need-based financial assistance</div></div><div class="aid-amount">$${bursary.toLocaleString('en-CA',{minimumFractionDigits:0})}</div><span class="aid-status aid-active">Received</span></div>
+    <div class="aid-row" style="border-color:rgba(154,84,0,.25)"><div class="aid-icon">🔍</div><div><div class="aid-name">Work-Study Program</div><div class="aid-desc">On-campus employment up to 10 hrs/week</div></div><div class="aid-amount">~$4,800</div><span class="aid-status aid-pending">Apply Now</span></div>
+  </div>`;
+}
+
+// ── SCHOLARSHIP FINDER ────────────────────────────────────────────
+const SCHOLARSHIPS = [
+  {id:1,name:'York University Entrance Scholarship',type:'entrance',amount:5000,desc:'Awarded automatically to first-year students with 90%+ average. Renewable with 7.5+ GPA.',eligibility:'First-year, 90%+ high school avg',deadline:'Auto-assessed',url:'https://www.yorku.ca/scholarships/'},
+  {id:2,name:'Schulich School of Business Excellence Award',type:'merit',amount:8000,desc:'Competitive award for exceptional academic achievement in the BBA/iBBA program.',eligibility:'Schulich BBA/iBBA, top 10%',deadline:'Feb 1, 2026',url:'https://schulich.yorku.ca/'},
+  {id:3,name:'York International Student Bursary',type:'need',amount:3500,desc:'Financial assistance for domestic and international students demonstrating significant financial need.',eligibility:'Full-time, financial need required',deadline:'Mar 15, 2026',url:'https://sfs.yorku.ca/'},
+  {id:4,name:'NSERC Undergraduate Student Research Award',type:'research',amount:6000,desc:'Federal funding for students interested in natural sciences and engineering research with a York professor.',eligibility:'Year 2+, 70%+ GPA, STEM',deadline:'Feb 28, 2026',url:'https://www.nserc-crsng.gc.ca/'},
+  {id:5,name:'TD Scholarships for Community Leadership',type:'need',amount:10000,desc:'Recognizes exceptional community leadership alongside strong academics.',eligibility:'All years, community involvement',deadline:'Jan 31, 2026',url:'https://www.td.com/scholarships/'},
+  {id:6,name:'Stong College Bursary Fund',type:'need',amount:2000,desc:'Need-based bursary for students affiliated with Stong College.',eligibility:'Stong College affiliation',deadline:'Rolling',url:'https://www.yorku.ca/colleges/stong/'},
+  {id:7,name:'York University Graduate Fellowship',type:'merit',amount:15000,desc:'Top fellowship for students planning graduate studies at York. Extremely competitive.',eligibility:'Final year, graduate school intent',deadline:'Nov 30, 2025',url:'https://gradstudies.yorku.ca/'},
+  {id:8,name:'International Opportunities Fund',type:'intl',amount:2500,desc:'Supports York students participating in international exchange or study abroad programs.',eligibility:'Any year, international exchange',deadline:'Apr 30, 2026',url:'https://international.yorku.ca/'},
+  {id:9,name:'President\'s Sustainability Scholarship',type:'merit',amount:4000,desc:'For students making meaningful contributions to environmental sustainability on campus.',eligibility:'Any year, sustainability focus',deadline:'Mar 1, 2026',url:'https://www.yorku.ca/'},
+  {id:10,name:'Lassonde Industry Partnership Bursary',type:'need',amount:3000,desc:'Awarded to Lassonde engineering/EECS students with demonstrated financial need and industry interest.',eligibility:'Lassonde students, financial need',deadline:'Feb 15, 2026',url:'https://lassonde.yorku.ca/'},
+];
+let SAVED_SCHOLARS = new Set();
+let SCHOLAR_FILTER = 'all';
+
+function renderScholar(){
+  const types=['all','merit','need','research','entrance','intl'];
+  const labels={all:'All',merit:'Merit',need:'Need-Based',research:'Research',entrance:'Entrance',intl:'International'};
+  document.getElementById('scholarContent').innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+      <div class="scholarship-filters" id="sfFilters">
+        ${types.map(t=>`<button class="sfchip${t===SCHOLAR_FILTER?' on':''}" onclick="setScholarFilter('${t}')">${labels[t]}</button>`).join('')}
+      </div>
+      <div style="font-size:12px;color:var(--ink3)">💾 ${SAVED_SCHOLARS.size} saved</div>
+    </div>
+    <div class="scholar-grid" id="scholarGrid"></div>`;
+  renderScholarCards();
+}
+function setScholarFilter(f){SCHOLAR_FILTER=f;renderScholar();}
+function toggleSaveScholar(id){
+  if(SAVED_SCHOLARS.has(id))SAVED_SCHOLARS.delete(id);else SAVED_SCHOLARS.add(id);
+  renderScholar();toast(SAVED_SCHOLARS.has(id)?'Scholarship saved ⭐':'Removed from saved','i');
+}
+function renderScholarCards(){
+  const list=SCHOLARSHIPS.filter(s=>SCHOLAR_FILTER==='all'||s.type===SCHOLAR_FILTER);
+  const g=document.getElementById('scholarGrid');
+  if(!g)return;
+  g.innerHTML=list.map(s=>{
+    const saved=SAVED_SCHOLARS.has(s.id);
+    return`<div class="scholar-card${saved?' saved':''}">
+      <div class="sc-top">
+        <span class="sc-badge ${s.type}">${{merit:'Merit',need:'Need-Based',research:'Research',entrance:'Entrance',intl:'International'}[s.type]}</span>
+        <button class="sc-save" onclick="toggleSaveScholar(${s.id});event.stopPropagation()" title="${saved?'Remove':'Save'}">${saved?'⭐':'☆'}</button>
+      </div>
+      <div class="sc-name">${s.name}</div>
+      <div class="sc-amount">$${s.amount.toLocaleString('en-CA')}</div>
+      <div class="sc-desc">${s.desc}</div>
+      <div class="sc-details">
+        <div class="sc-det">👤 ${s.eligibility}</div>
+      </div>
+      <div class="sc-deadline">⏰ Deadline: ${s.deadline}</div>
+      <div class="sc-actions">
+        <button class="sc-btn-apply" onclick="window.open('${s.url}','_blank')">Apply / Learn More ↗</button>
+        <button class="sc-btn-save" onclick="toggleSaveScholar(${s.id})">${saved?'Saved ⭐':'Save'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── JOB BOARD ─────────────────────────────────────────────────────
+const JOBS = [
+  {id:1,title:'Research Assistant — Economics Department',dept:'Economics · Faculty of Liberal Arts & Professional Studies',type:'ws',wage:'$17.50/hr',hours:'Up to 10 hrs/week',format:'On-campus',deadline:'Rolling',icon:'📊',tags:['Work-Study','Part-Time','Research'],desc:'Assist faculty researchers with data collection, literature review, and quantitative analysis.'},
+  {id:2,title:'Peer Tutoring Coordinator — Learning Commons',dept:'Student Success · Bennett Centre',type:'pt',wage:'$16.55/hr',hours:'10–15 hrs/week',format:'On-campus',deadline:'Jan 10, 2026',icon:'📚',tags:['Part-Time','Student Support'],desc:'Coordinate peer tutoring sessions, train volunteer tutors, and manage scheduling in the Learning Commons.'},
+  {id:3,title:'Front Desk Student Assistant — Scott Library',dept:'York University Libraries',type:'pt',wage:'$16.55/hr',hours:'8–12 hrs/week',format:'On-campus',deadline:'Rolling',icon:'🏛',tags:['Part-Time','Library'],desc:'Assist patrons, manage circulation desk, process returns, and support library services.'},
+  {id:4,title:'Web Developer — Computing & Information Technology',dept:'York CIT · Keele Campus',type:'ws',wage:'$20.00/hr',hours:'Up to 10 hrs/week',format:'Hybrid',deadline:'Feb 1, 2026',icon:'💻',tags:['Work-Study','Tech','Hybrid'],desc:'Build and maintain internal web tools using React/TypeScript for the university IT department.'},
+  {id:5,title:'Orientation Leader — Student Community & Leadership',dept:'SCLD · Keele Campus',type:'pt',wage:'$14.50/day',hours:'Seasonal (Aug–Sep)',format:'On-campus',deadline:'Mar 15, 2026',icon:'🎉',tags:['Seasonal','Leadership','Student Life'],desc:'Guide incoming students during York\'s Welcome Week. Includes training and team coordination.'},
+  {id:6,title:'Schulich Case Competition Assistant',dept:'Schulich School of Business',type:'ws',wage:'$17.00/hr',hours:'Up to 8 hrs/week',format:'On-campus',deadline:'Jan 20, 2026',icon:'💼',tags:['Work-Study','Business'],desc:'Support logistics, judging coordination, and event planning for Schulich\'s major business case competitions.'},
+  {id:7,title:'Data Entry & Administrative Assistant',dept:'Registrar\'s Office',type:'pt',wage:'$16.55/hr',hours:'10 hrs/week',format:'On-campus',deadline:'Rolling',icon:'🗂',tags:['Part-Time','Admin'],desc:'Process student records, assist with enrolment queries, and support administrative workflows.'},
+  {id:8,title:'Campus Recreation Fitness Instructor',dept:'Physical Education & Recreation',type:'pt',wage:'$18.00/hr',hours:'Flexible',format:'On-campus',deadline:'Rolling',icon:'🏃',tags:['Part-Time','Fitness'],desc:'Lead group fitness classes, assist with personal training, and support recreation programming.'},
+];
+let JOB_FILTER='all';
+
+function renderJobs(){
+  document.getElementById('jobsContent').innerHTML=`
+    <div class="job-filters">
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        ${[['all','All Jobs'],['ws','Work-Study'],['pt','Part-Time'],['ft','Full-Time']].map(([v,l])=>`<button class="sfchip${JOB_FILTER===v?' on':''}" onclick="setJobFilter('${v}')">${l}</button>`).join('')}
+      </div>
+      <span style="margin-left:auto;font-size:12px;color:var(--ink3)">${JOBS.length} positions available</span>
+    </div>
+    <div class="job-list" id="jobsList"></div>`;
+  renderJobCards();
+}
+function setJobFilter(f){JOB_FILTER=f;renderJobs();}
+function renderJobCards(){
+  const list=JOBS.filter(j=>JOB_FILTER==='all'||j.type===JOB_FILTER);
+  const el=document.getElementById('jobsList');if(!el)return;
+  el.innerHTML=list.map(j=>`<div class="job-card">
+    <div class="job-logo">${j.icon}</div>
+    <div class="job-content">
+      <div class="job-title">${j.title}</div>
+      <div class="job-dept">${j.dept}</div>
+      <div class="job-tags">${j.tags.map(t=>`<span class="jtag ${t.toLowerCase()==='work-study'?'ws':t.toLowerCase()==='part-time'?'pt':t.toLowerCase()==='full-time'?'ft':''}">${t}</span>`).join('')}</div>
+      <div class="job-meta"><span>⏰ ${j.hours}</span><span>📍 ${j.format}</span><span>📅 Deadline: ${j.deadline}</span></div>
+      <div style="font-size:11.5px;color:var(--ink3);margin-top:6px;line-height:1.5">${j.desc}</div>
+    </div>
+    <div class="job-right">
+      <div><div class="job-wage">${j.wage}</div><div class="job-wage-sub">Estimated wage</div></div>
+      <button class="job-apply-btn" onclick="toast('Opening application for: ${j.title.replace(/'/g,"\\'")}','i')">Apply Now</button>
+      <div class="job-deadline">Closes ${j.deadline}</div>
+    </div>
+  </div>`).join('');
+}
+
+// ── RESEARCH OPPORTUNITIES ────────────────────────────────────────
+const RESEARCH_PROJECTS = [
+  {id:1,title:'Machine Learning for Climate Data Analysis',pi:'Dr. A. Danesh',pidept:'Lassonde · EECS',field:'cs',desc:'Assist with developing LSTM and transformer models to analyze 40-year climate datasets. Tasks include preprocessing, model training, and visualization.',reqs:'EECS 3401 or equivalent, Python, basic ML knowledge',hours:'10–15 hrs/week',stipend:'$1,500/term (NSERC-eligible)',deadline:'Feb 10, 2026',spots:2},
+  {id:2,title:'Behavioural Economics & Financial Decision-Making',pi:'Dr. J. Thornton',pidept:'LA&PS · Economics',field:'econ',desc:'Research the psychology of financial decisions in low-income households. Literature reviews, survey design, and data coding.',reqs:'ECON 2300, interest in behavioural economics',hours:'8 hrs/week',stipend:'Work-Study eligible',deadline:'Rolling',spots:3},
+  {id:3,title:'Sustainable Urban Planning GIS Analysis',pi:'Dr. A. Wheatley',pidept:'LA&PS · Geography',field:'phys',desc:'Use ArcGIS and Python to analyse urban heat island effects in Toronto. Work closely with city planners and urban researchers.',reqs:'GEOG 2420, familiarity with GIS tools',hours:'10 hrs/week',stipend:'Volunteer / academic credit',deadline:'Jan 31, 2026',spots:1},
+  {id:4,title:'Protein Folding & Drug Discovery Lab',pi:'Dr. F. Nguyen',pidept:'FES · Biology',field:'bio',desc:'Assist with wet-lab experiments on protein structure and potential inhibitors. Pipetting, PCR, gel electrophoresis.',reqs:'BIOL 2020 (biochem), lab safety certification',hours:'12 hrs/week',stipend:'$2,000/term (NSERC-eligible)',deadline:'Feb 5, 2026',spots:2},
+  {id:5,title:'Media Representation & Cultural Identity Study',pi:'Prof. K. Tanaka',pidept:'FFA · Film',field:'psyc',desc:'Qualitative content analysis of representation of minority groups in streaming media 2010–2024.',reqs:'SOSC or FILM background, qualitative research interest',hours:'6 hrs/week',stipend:'Volunteer / academic credit',deadline:'Rolling',spots:4},
+  {id:6,title:'Structural Analysis of Sustainable Building Materials',pi:'Prof. S. Stevenson',pidept:'Lassonde · Civil Engineering',field:'eng',desc:'Experimental testing of bio-composite materials under load conditions. CAD modelling, materials testing, data collection.',reqs:'CIVL 2500 or MECH 2500, AutoCAD basics',hours:'10 hrs/week',stipend:'$1,800/term (OGS-eligible)',deadline:'Feb 20, 2026',spots:2},
+];
+function renderResearch(){
+  const fields=[['all','All Fields'],['cs','Computer Science'],['bio','Biology'],['eng','Engineering'],['econ','Economics'],['phys','Geography/Environmental'],['psyc','Social Sciences']];
+  document.getElementById('researchContent').innerHTML=`
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px" id="rcFilters">
+      ${fields.map(([v,l])=>`<button class="sfchip" style="${v==='all'?'background:var(--grn);border-color:var(--grn);color:#fff':''}" onclick="filterResearch(this,'${v}')">${l}</button>`).join('')}
+    </div>
+    <div class="research-grid" id="researchGrid"></div>`;
+  renderResearchCards('all');
+}
+function filterResearch(el,f){
+  document.querySelectorAll('#rcFilters .sfchip').forEach(b=>{b.style.background='';b.style.borderColor='';b.style.color='';});
+  el.style.background='var(--grn)';el.style.borderColor='var(--grn)';el.style.color='#fff';
+  renderResearchCards(f);
+}
+function renderResearchCards(f){
+  const list=RESEARCH_PROJECTS.filter(p=>f==='all'||p.field===f);
+  const g=document.getElementById('researchGrid');if(!g)return;
+  const fmap={cs:'Computer Science',bio:'Biology',phys:'Environmental',eng:'Engineering',econ:'Economics',psyc:'Social Sciences'};
+  g.innerHTML=list.map(p=>`<div class="research-card">
+    <div class="rc-hdr">
+      <span class="rc-badge ${p.field}">${fmap[p.field]||p.field}</span>
+    </div>
+    <div class="rc-title">${p.title}</div>
+    <div class="rc-pi">Principal Investigator: <span>${p.pi}</span> · ${p.pidept}</div>
+    <div class="rc-desc">${p.desc}</div>
+    <div class="rc-req"><strong>Requirements:</strong> ${p.reqs}</div>
+    <div class="rc-meta">
+      <span class="rc-met">⏰ ${p.hours}</span>
+      <span class="rc-met">💰 ${p.stipend}</span>
+      <span class="rc-met">👥 ${p.spots} spot${p.spots!==1?'s':''} open</span>
+      <span class="rc-met">📅 Deadline: ${p.deadline}</span>
+    </div>
+    <div class="rc-actions">
+      <button class="rc-btn-apply" onclick="toast('Opening application for: ${p.title.replace(/'/g,"\\'")}','s')">Apply Now</button>
+      <button class="rc-btn-contact" onclick="toast('Composing email to ${p.pi}…','i')">Contact ${p.pi.split(' ')[1]||'PI'}</button>
+    </div>
+  </div>`).join('');
+}
+function applyDark(){
+  document.documentElement.setAttribute('data-theme',_darkMode?'dark':'light');
+  document.getElementById('darkBtn').textContent=_darkMode?'☀️':'🌙';
+  localStorage.setItem('york_dark',_darkMode?'1':'0');
+}
+function toggleDark(){
+  _darkMode=!_darkMode;
+  applyDark();
+  if(CU)DB.updateDark(CU.student_number,_darkMode);
+}
+
+// ── STATUS / UTILS ────────────────────────────────────────────────
+function setStatus(msg,t){
+  const d=document.getElementById('sdot');d.className='sdot '+t;
+  document.getElementById('stxt').textContent=msg;
+}
+function setBtn(bid,lid,aid,sid,on){
+  const b=document.getElementById(bid),l=document.getElementById(lid),
+    s=document.getElementById(sid),a=aid?document.getElementById(aid):null;
+  b.disabled=on;s.style.display=on?'inline-block':'none';
+  if(l)l.style.display=on?'none':'inline';
+  if(a)a.style.display=on?'none':'inline';
+}
+function toast(msg,t='i'){
+  const ic={s:'✓',w:'⚠',e:'✕',i:'ℹ'},cl={s:'ts',w:'tw',e:'te',i:'ti'};
+  const el=document.createElement('div');el.className=`toast ${cl[t]}`;
+  el.innerHTML=`<span>${ic[t]}</span><span>${msg}</span>`;
+  document.getElementById('tc').appendChild(el);
+  setTimeout(()=>{el.style.transition='opacity .25s';el.style.opacity='0';setTimeout(()=>el.remove(),250);},3200);
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeDM();closeDialog('conflict');closeDialog('prereq');closeDialog('rate');}
+  if(e.key==='Enter'&&document.getElementById('loginScreen').style.display!=='none')doLogin();
+});
+
+// ── INIT (auto-login + dark mode restore) ────────────────────────
+if(_darkMode)document.documentElement.setAttribute('data-theme','dark');
+
+(async function init(){
+  const id=DB.getSess();
+  if(id){try{const s=await DB.getStudent(id);if(s){await launchApp(s);return;}}catch{}DB.clrSess();}
+})();
+</script>
+</body>
+</html>
